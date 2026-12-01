@@ -269,6 +269,11 @@ internal static class TreeDumper {
                     if ((field.Get("m_DrawMode")?.AsInt ?? 0) != 0 && field.Get("m_Size") is { } size) {
                         parts.Add($"drawn {size["x"].AsFloat:0.##}x{size["y"].AsFloat:0.##}");
                     }
+
+                    // How it is blended over what is behind it
+                    if (field.Get("m_Materials", "Array") is { } drawnWith) {
+                        parts.Add(SpriteSizes.Materials(manager, instance, context, drawnWith));
+                    }
                 } else if (field.Get("m_Materials", "Array") is { } materials) {
                     // A particle drawn stretched along the way it goes, longer the faster it goes
                     if (type == AssetClassID.ParticleSystemRenderer && field.Get("m_RenderMode")?.AsInt == 1) {

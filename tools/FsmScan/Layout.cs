@@ -385,13 +385,67 @@ internal static class LayoutDumper {
         /// <summary>
         /// Describes the simple serialized values of a component, leaving out Unity's own fields.
         /// </summary>
-        private static string DescribeValues(string className, AssetTypeValueField field) {
+        private string DescribeValues(string className, AssetTypeValueField field) {
             var values = field.Children
                 .Where(child => !child.FieldName.StartsWith("m_", StringComparison.Ordinal) && child.Value != null)
                 .Where(child => child.Value.ValueType is AssetValueType.Float or AssetValueType.Bool
                     or AssetValueType.String or AssetValueType.Int32)
-                .Select(child => $"{child.FieldName}={FormatValue(child)}");
+                .Select(child => $"{child.FieldName}={FormatValue(child)}")
+                .Concat(field.Children
+                    .Where(child => child.Get("m_PersistentCalls", "m_Calls", "Array") is { Children.Count: > 0 })
+                    .Select(DescribeEvent))
+                .Concat(field.Children
+                    .Where(child => child.Get("TestGroups", "Array") != null)
+                    .Select(DescribeTest));
             return $" | {className}: {string.Join(" ", values)}";
+        }
+
+        /// <summary>
+        /// What a PlayerDataTest of a component asks for: the fields of each group of tests with what they are to be,
+        /// one group of which is to come true.
+        /// </summary>
+        private static string DescribeTest(AssetTypeValueField field) {
+            var groups = field.Get("TestGroups", "Array").Children.Select(group => string.Join(
+                " and ", (group.Get("Tests", "Array")?.Children ?? []).Select(test => string.Join(" ", test.Children
+                    .Where(child => child.Value != null)
+                    .Select(child => $"{child.FieldName}={FormatValue(child)}")
+                ))
+            ));
+            return $"{field.FieldName}=[{string.Join(" or ", groups)}]";
+        }
+
+        /// <summary>
+        /// What a UnityEvent of a component calls, as it is set up in the scene: each target with the method and its
+        /// argument.
+        /// </summary>
+        private string DescribeEvent(AssetTypeValueField field) {
+            var calls = field.Get("m_PersistentCalls", "m_Calls", "Array").Children.Select(call => {
+                var arguments = call.Get("m_Arguments");
+                return $"{NameOfTarget(call.Get("m_Target"))}.{call.Get("m_MethodName")?.AsString}" +
+                       $"({arguments?.Get("m_BoolArgument")?.AsBool}" +
+                       $" \"{arguments?.Get("m_StringArgument")?.AsString}\")";
+            });
+            return $"{field.FieldName}=[{string.Join("; ", calls)}]";
+        }
+
+        /// <summary>
+        /// The path of the object that a pointer leads to, or of the object of the component that it leads to.
+        /// </summary>
+        private string NameOfTarget(AssetTypeValueField pointer) {
+            if (pointer == null || pointer["m_FileID"].AsInt != 0 ||
+                _instance.file.GetAssetInfo(pointer["m_PathID"].AsLong) is not { } info) {
+                return "?";
+            }
+
+            var pathId = info.PathId;
+            if ((AssetClassID) info.TypeId != AssetClassID.GameObject) {
+                pathId = _manager.GetBaseField(_instance, info).Get("m_GameObject", "m_PathID")?.AsLong ?? 0;
+            }
+
+            return _context.GetGameObject(pathId) is { } target
+                ? string.Join("/", _context.Ancestors(target).AsEnumerable().Reverse().Select(each => each.Name)
+                    .Append(target.Name))
+                : "?";
         }
 
         private static string FormatValue(AssetTypeValueField field) {
