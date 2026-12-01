@@ -1,18 +1,17 @@
 using System.Diagnostics;
 using System.Text;
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 
-// FsmScan: reads every PlayMakerFSM in the game's Addressables bundles and works out who actually uses the FSM
-// actions that SyncAudit tagged as SSMP sync gaps: registered entities, unregistered FSMs inside them, other enemies,
-// scene mechanisms, NPCs, pooled prefabs, corpses, the hero or UI. Read-only; writes a Markdown and a JSON report.
+// FsmScan: reads every PlayMakerFSM in the game's Addressables bundles and writes an index of their states, with the
+// kind of thing each is of: registered creatures, unregistered FSMs inside them, other enemies, scene mechanisms, NPCs,
+// pooled prefabs, corpses, the hero or UI. Read-only.
 //
-// Usage: dotnet run -c Release --project tools/FsmScan -- [--bundles <dir>] [--ssmp <repo>] [--audit <sync-audit.json>]
-//            [--out <report.md>] [--filter <bundle path substring>] [--limit <bundle count>]
+// Usage: dotnet run -c Release --project tools/FsmScan -- [--bundles <dir>] [--ssmp <repo>] [--out <index.tsv>]
+//            [--filter <bundle path substring>] [--limit <bundle count>]
 //    or: dotnet run -c Release --project tools/FsmScan -- --dump <script class> [--filter <bundle path substring>]
 //            [--fields <regex>] [--resolve <bundle path substring>]  to print the serialized fields of every MonoBehaviour
 //            with that script class, with references to MonoBehaviours in the --resolve bundles printed by name;
@@ -40,10 +39,6 @@ using AssetsTools.NET.Extra;
 //            where the room objects of those scenes are, with world positions and collider bounds; --classes adds
 //            objects with those script classes, printed with their simple serialized values; --region x0,y0,x1,y1
 //            prints instead every object whose collider reaches into that part of the world, with its layer
-//    or: dotnet run -c Release --project tools/FsmScan -- --stableids 1 [--filter ...]  to count the room objects that
-//            SSMP numbers whose depth is set at random as they are switched on, and which would share a number if
-//            the depth were left out of SSMP's stable entity IDs, as whole keys and as the 16-bit IDs themselves
-//            (--stableids 2 prints each object's ID with and without the depth too)
 //    or: dotnet run -c Release --project tools/FsmScan -- --moves <out dir> [--rescan 1]  to list the moves of the
 //            registered creatures that are single deterministic runs once started (see Moves.cs)
 //    or: dotnet run -c Release --project tools/FsmScan -- --hazards <out.tsv> [--filter ...]  to list what can hurt a
@@ -57,8 +52,7 @@ var bundleDir = options.GetValueOrDefault(
     @"D:\STEAM\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\StreamingAssets\aa\StandaloneWindows64"
 );
 var ssmpDir = options.GetValueOrDefault("ssmp", @"D:\programming\silksong_mod\SSMP");
-var auditPath = options.GetValueOrDefault("audit", @"D:\programming\silksong_mod\reports\sync-audit.json");
-var outPath = options.GetValueOrDefault("out", @"D:\programming\silksong_mod\reports\fsm-usage.md");
+const string reportsDir = @"D:\programming\silksong_mod\reports";
 var filter = options.GetValueOrDefault("filter");
 var limit = options.TryGetValue("limit", out var limitText) ? int.Parse(limitText) : 0;
 if (options.TryGetValue("items", out var itemsText)) {
@@ -77,11 +71,6 @@ if (options.TryGetValue("dump", out var dumpClass)) {
 // Move survey: --moves <out dir> lists the moves of the registered creatures that run alone once started, see Moves.cs
 if (options.TryGetValue("moves", out var movesDir)) {
     MoveSurvey.Run(bundleDir, filter, ssmpDir, movesDir, options.GetValueOrDefault("rescan") == "1");
-    return;
-}
-
-if (options.TryGetValue("stableids", out var stableIdsMode)) {
-    StableIdChecker.Run(bundleDir, filter, EntityRegistryData.Load(ssmpDir), stableIdsMode == "2");
     return;
 }
 
@@ -116,7 +105,7 @@ if (options.TryGetValue("interactions", out var interactionScenes)) {
         bundleDir,
         interactionScenes,
         ssmpDir,
-        options.GetValueOrDefault("out", Path.Combine(Path.GetDirectoryName(auditPath)!, "interactions.tsv"))
+        options.GetValueOrDefault("out", Path.Combine(reportsDir, "interactions.tsv"))
     );
     return;
 }
@@ -140,20 +129,10 @@ if (options.TryGetValue("params", out var paramActions)) {
     ActionParams.PrintStates = options.ContainsKey("states");
 }
 
-var audit = AuditData.Load(auditPath);
 var registry = EntityRegistryData.Load(ssmpDir);
 Console.WriteLine(
-    $"Audit: SSMP {audit.SsmpBranch} @ {audit.SsmpCommit}, {audit.Actions.Count(a => a.IsGap)} gap actions; " +
-    $"registry: {registry.Entries.Count} entries ({registry.IgnoredEntries} with unknown types ignored)"
+    $"Registry: {registry.Entries.Count} entries ({registry.IgnoredEntries} with unknown types ignored)"
 );
-
-// Copy variables mode: --copyvars out.tsv lists every object variable that a replicated action works on, and whether
-// the scene client's copy of the creature ever gets a value for it
-if (options.TryGetValue("copyvars", out var copyVarsOut)) {
-    ActionParams.ReadStructuredParams = true;
-    CopyVariables.Write(BundleScanner.Run(bundleDir, filter, limit, registry), ssmpDir, copyVarsOut);
-    return;
-}
 
 var scan = BundleScanner.Run(bundleDir, filter, limit, registry);
 if (ActionParams.ActionPattern != null) {
@@ -166,19 +145,11 @@ if (options.TryGetValue("events", out var eventsText)) {
     return;
 }
 
-var analysis = Analysis.Build(scan, audit);
-
-Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath)));
-File.WriteAllText(outPath, ReportWriter.Markdown(analysis, scan, audit, registry, bundleDir), new UTF8Encoding(false));
-var jsonPath = Path.ChangeExtension(outPath, ".json");
-File.WriteAllText(jsonPath, ReportWriter.Json(analysis), new UTF8Encoding(false));
-var indexPath = Path.ChangeExtension(outPath, ".tsv");
-ReportWriter.WriteIndex(analysis, indexPath);
-
-ReportWriter.PrintSummary(analysis, scan);
-Console.WriteLine($"Markdown: {outPath}");
-Console.WriteLine($"JSON:     {jsonPath}");
-Console.WriteLine($"Index:    {indexPath}");
+var indexPath = options.GetValueOrDefault("out", Path.Combine(reportsDir, "fsm-usage.tsv"));
+Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(indexPath)));
+IndexWriter.Write(scan, indexPath);
+IndexWriter.PrintSummary(scan);
+Console.WriteLine($"Index: {indexPath}");
 
 internal static class Cli {
     public static Dictionary<string, string> Parse(string[] args) {
@@ -228,75 +199,6 @@ internal static class FieldExtensions {
 
         return index < enabled.Children.Count && !enabled.Children[index].AsBool;
     }
-}
-
-/// <summary>
-/// One FSM action type with the report sections SyncAudit put it in.
-/// </summary>
-internal sealed class ActionGap {
-    public string Name;
-    public string FullName;
-    public List<string> Effects;
-    public List<string> Tags;
-    public List<string> VariantOf;
-
-    /// <summary>
-    /// Whether the action is in one of the gap sections A-D; E and L are only worth a look.
-    /// </summary>
-    public bool IsGap => Tags.Any(t => t is "A" or "B" or "C1" or "C2" or "D");
-
-    public string TagText => string.Join("/", Tags);
-}
-
-internal sealed class AuditData {
-    public string SsmpBranch;
-    public string SsmpCommit;
-    private readonly Dictionary<string, ActionGap> _byFullName = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, ActionGap> _bySimpleName = new(StringComparer.Ordinal);
-
-    public IEnumerable<ActionGap> Actions => _byFullName.Values;
-
-    public static AuditData Load(string path) {
-        using var doc = JsonDocument.Parse(File.ReadAllText(path));
-        var ssmp = doc.RootElement.GetProperty("ssmp");
-        var data = new AuditData {
-            SsmpBranch = ssmp.GetProperty("branch").GetString(),
-            SsmpCommit = ssmp.GetProperty("commit").GetString(),
-        };
-
-        foreach (var element in doc.RootElement.GetProperty("actions").EnumerateArray()) {
-            if (!element.TryGetProperty("tags", out var tags)) {
-                throw new InvalidDataException($"{path} has no gap tags, re-run tools/SyncAudit first");
-            }
-
-            var action = new ActionGap {
-                Name = element.GetProperty("name").GetString(),
-                FullName = element.GetProperty("fullName").GetString(),
-                Effects = Strings(element.GetProperty("effects")),
-                Tags = Strings(tags),
-                VariantOf = Strings(element.GetProperty("variantOf")),
-            };
-            data._byFullName.TryAdd(action.FullName, action);
-            data._bySimpleName.TryAdd(action.Name, action);
-        }
-
-        return data;
-    }
-
-    /// <summary>
-    /// Looks up an action by the full type name stored in the FSM, falling back to the class name.
-    /// </summary>
-    public ActionGap Find(string fullName) {
-        // Reflection separates nested types with '+', SyncAudit with '/'
-        var key = fullName.Replace('+', '/');
-        if (_byFullName.TryGetValue(key, out var action)) {
-            return action;
-        }
-
-        return _bySimpleName.GetValueOrDefault(key[(key.LastIndexOfAny(['.', '/']) + 1)..]);
-    }
-
-    private static List<string> Strings(JsonElement array) => array.EnumerateArray().Select(e => e.GetString()).ToList();
 }
 
 internal sealed class RegistryEntry {
@@ -384,7 +286,7 @@ internal sealed class EntityRegistryData {
     }
 }
 
-internal sealed record BundleRef(string Path, string Rel, long Size);
+internal sealed record BundleRef(string Path, string Rel);
 
 /// <summary>
 /// One FSM state: its enabled actions (full type names), its transitions ("EVENT->State") and the string parameters
@@ -464,8 +366,6 @@ internal sealed class FsmRecord {
     public List<string> GlobalTransitions;
     public string Category;
     public string EntityType;
-    public string EntityObject;
-    public bool InEntityScene;
 
     // The script classes of the MonoBehaviours on the FSM's object, for --interactions
     public List<string> Components;
@@ -490,7 +390,6 @@ internal sealed class ScanResult {
     public readonly List<PersistentRecord> Persistent = new();
     public readonly Dictionary<string, TemplateRecord> Templates = new(StringComparer.Ordinal);
     public readonly List<string> Errors = new();
-    public readonly List<string> SkippedGroupSamples = new();
     public int BundlesScanned;
     public int BundlesSkipped;
     public int TemplateAttributions;
@@ -699,24 +598,15 @@ internal static class BundleScanner {
         Console.WriteLine($"MonoScripts: {scriptNames.Count}");
 
         var all = Directory.GetFiles(bundleDir, "*.bundle", SearchOption.AllDirectories)
-            .Select(path => new BundleRef(path, Path.GetRelativePath(bundleDir, path).Replace('\\', '/'), new FileInfo(path).Length))
+            .Select(path => new BundleRef(path, Path.GetRelativePath(bundleDir, path).Replace('\\', '/')))
             .Where(b => PrefixOf(b.Rel) is not ("monoscripts" or "unitybuiltinassets"))
             .Where(b => filter == null || b.Rel.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
                         ((CollectPersistent || ActionParams.FsmPattern != null) && PrefixOf(b.Rel) == "fsmtemplates"))
             .OrderBy(b => b.Rel, StringComparer.Ordinal)
             .ToList();
 
-        // Asset-only groups are skipped except for their smallest and largest bundle, which are scanned to back up that
-        // assumption; the report lists what they contained
-        var samples = all
-            .Where(b => AssetOnlyGroup(b.Rel) != null)
-            .GroupBy(b => AssetOnlyGroup(b.Rel))
-            .SelectMany(g => new[] { g.MinBy(b => b.Size), g.MaxBy(b => b.Size) })
-            .ToHashSet();
-        var bundles = all
-            .Where(b => AssetOnlyGroup(b.Rel) == null)
-            .Concat(samples.OrderBy(b => b.Rel, StringComparer.Ordinal))
-            .ToList();
+        // Asset-only groups hold no FSMs
+        var bundles = all.Where(b => AssetOnlyGroup(b.Rel) == null).ToList();
         result.BundlesSkipped = all.Count - bundles.Count;
         if (limit > 0) {
             bundles = bundles.Take(limit).ToList();
@@ -724,20 +614,12 @@ internal static class BundleScanner {
 
         var stopwatch = Stopwatch.StartNew();
         foreach (var bundle in bundles) {
-            var fsmsBefore = result.Fsms.Count;
-            var templatesBefore = result.Templates.Count;
             try {
                 ScanBundle(manager, bundle, scriptNames, registry, result);
             } catch (Exception e) {
                 result.Errors.Add($"{bundle.Rel}: {e.GetType().Name}: {e.Message}");
             } finally {
                 manager.UnloadAll();
-            }
-
-            if (samples.Contains(bundle)) {
-                result.SkippedGroupSamples.Add(
-                    $"`{bundle.Rel}`（{bundle.Size / 1048576.0:F1} MB）：{result.Fsms.Count - fsmsBefore} 个状态机、{result.Templates.Count - templatesBefore} 个模板"
-                );
             }
 
             result.BundlesScanned++;
@@ -747,11 +629,6 @@ internal static class BundleScanner {
         }
 
         ResolveTemplates(result);
-
-        var entityScenes = result.Fsms.Where(r => r.Category == "entity" && r.Scene != null).Select(r => r.Scene).ToHashSet();
-        foreach (var record in result.Fsms) {
-            record.InEntityScene = record.Category == "scene" && record.Scene != null && entityScenes.Contains(record.Scene);
-        }
 
         Console.WriteLine(
             $"Scanned {result.BundlesScanned} bundles in {stopwatch.Elapsed:mm\\:ss}: {result.Fsms.Count} FSMs, " +
@@ -839,7 +716,7 @@ internal static class BundleScanner {
         ScanResult result
     ) {
         var rel = Path.GetRelativePath(bundleDir, path).Replace(Path.DirectorySeparatorChar, '/');
-        ScanBundle(manager, new BundleRef(path, rel, new FileInfo(path).Length), scriptNames, registry, result);
+        ScanBundle(manager, new BundleRef(path, rel), scriptNames, registry, result);
     }
 
     private static void ScanBundle(
@@ -999,7 +876,7 @@ internal static class BundleScanner {
             }
         }
 
-        // Object variables only say whether the scene data fills them in, which is all --copyvars needs
+        // Object variables only say whether the scene data fills them in
         var objects = fsm.Get("variables", "gameObjectVariables", "Array");
         foreach (var variable in objects?.Children ?? []) {
             var name = variable.Get("name")?.AsString;
@@ -1130,7 +1007,6 @@ internal static class BundleScanner {
             if (owner.Entry != null) {
                 record.Category = "entity-child";
                 record.EntityType = owner.Entry.Type;
-                record.EntityObject = owner.Object.Name;
             } else if (HasComponent(gameObject, "HealthManager") || ancestors.Any(a => HasComponent(a, "HealthManager"))) {
                 record.Category = "enemy-unregistered";
             } else if (record.ObjectPath.Contains("Hero_Hornet", StringComparison.Ordinal)) {
@@ -1932,385 +1808,22 @@ internal static class ActionParams {
     }
 }
 
-internal sealed class ActionUse {
-    public ActionGap Action;
-    public readonly List<string> States = new();
-}
-
-internal sealed class RecordAnalysis {
-    public FsmRecord Record;
-    public List<ActionUse> Uses;
-
-    public IEnumerable<ActionUse> Gaps => Uses.Where(u => u.Action.IsGap);
-
-    public bool HasGap => Uses.Any(u => u.Action.IsGap);
-
-    public bool HasTag(string tag) => Uses.Any(u => u.Action.Tags.Contains(tag));
-}
-
-internal sealed class Analysis {
-    public static readonly (string Key, string Label)[] Categories = [
-        ("entity", "SSMP 登记的实体"),
-        ("entity-child", "登记实体的子物体（自己没登记）"),
-        ("enemy-unregistered", "有 HealthManager 但没登记"),
-        ("scene", "场景物体（机关/道具/环境）"),
-        ("npc", "NPC"),
-        ("pool", "对象池预制体（子弹/特效/召唤物）"),
-        ("corpse", "敌人尸体"),
-        ("hero", "主角"),
-        ("ui", "UI"),
-        ("other", "其他预制体"),
+/// <summary>
+/// The index of the states of every FSM, which is searched with grep.
+/// </summary>
+internal static class IndexWriter {
+    private static readonly string[] Categories = [
+        "entity", "entity-child", "enemy-unregistered", "scene", "npc", "pool", "corpse", "hero", "ui", "other",
     ];
-
-    public readonly List<RecordAnalysis> Records = new();
-    public readonly HashSet<string> UnknownActions = new(StringComparer.Ordinal);
-
-    public static Analysis Build(ScanResult scan, AuditData audit) {
-        var analysis = new Analysis();
-        foreach (var record in scan.Fsms) {
-            var uses = new Dictionary<ActionGap, ActionUse>();
-            foreach (var state in record.States) {
-                foreach (var name in state.Actions) {
-                    var action = audit.Find(name);
-                    if (action == null) {
-                        analysis.UnknownActions.Add(name);
-                        continue;
-                    }
-
-                    if (action.Tags.Count == 0) {
-                        continue;
-                    }
-
-                    if (!uses.TryGetValue(action, out var use)) {
-                        use = new ActionUse { Action = action };
-                        uses[action] = use;
-                    }
-
-                    if (!use.States.Contains(state.Name)) {
-                        use.States.Add(state.Name);
-                    }
-                }
-            }
-
-            analysis.Records.Add(new RecordAnalysis {
-                Record = record,
-                Uses = uses.Values.OrderBy(u => u.Action.Name, StringComparer.Ordinal).ToList(),
-            });
-        }
-
-        return analysis;
-    }
-}
-
-internal static class ReportWriter {
-    private static readonly string[] TagOrder = ["A", "B", "C1", "C2", "D", "E", "L"];
-
-    private static readonly Regex InstanceSuffix = new(@"\s*\((Clone|\d+)\)", RegexOptions.Compiled);
-
-    public static string Markdown(Analysis analysis, ScanResult scan, AuditData audit, EntityRegistryData registry, string bundleDir) {
-        var sb = new StringBuilder();
-        var kinds = scan.Fsms.GroupBy(r => r.BundleKind).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}");
-        sb.AppendLine("# 状态机缺口的实际使用者");
-        sb.AppendLine();
-        sb.AppendLine($"- 生成时间：{DateTime.Now:yyyy-MM-dd HH:mm}");
-        sb.AppendLine($"- SSMP：`{audit.SsmpBranch}` @ `{audit.SsmpCommit}`（动作的缺口标签来自 `reports/sync-audit.md`）");
-        sb.AppendLine($"- 资源包目录：`{bundleDir}`");
-        sb.AppendLine($"- 扫描 {scan.BundlesScanned} 个资源包，跳过 {scan.BundlesSkipped} 个纯贴图/音频/字体包；读到 {scan.Fsms.Count} 个状态机组件（按包类型：{string.Join("、", kinds)}）和 {scan.Templates.Count} 个状态机模板");
-        sb.AppendLine($"- {scan.TemplateAttributions} 个组件用了模板，按模板内容统计（{scan.UnresolvedTemplates} 个模板没找到）；{scan.UnresolvedScripts} 个 MonoBehaviour 的脚本类没解析出来；{analysis.UnknownActions.Count} 种动作名在审计里找不到");
-        sb.AppendLine("- 重新生成：先跑 `tools/SyncAudit`，再跑 `dotnet run -c Release --project tools/FsmScan`");
-        sb.AppendLine();
-        sb.AppendLine("> 标签：**A** 效果到不了其他玩家（生成物体/音效/粒子/镜头/操作主角/时间缩放），**B** 只认主机的大黄蜂，**C1** 随机结果没同步且没处理函数，**C2** 有处理函数但随机数没拦截，**D** SSMP 只处理了同名动作的另一个版本。");
-        sb.AppendLine("> **E** 已处理，但只在进入状态时同步一次、之后每帧持续生效；**L** 没处理，但效果可能只落在实体自己身上（移动/动画/开关/血量），也许被组件同步兜住。E 和 L 不算缺口，只是值得留意。");
-        sb.AppendLine("> 「登记的实体」按 SSMP 自己的规则判断（物体名包含登记名、状态机名、父物体名），尸体一律排除。NPC、UI、主角是按名字和 RectTransform 猜的。运行时才生成或改名的物体这里看不到。");
-        sb.AppendLine();
-
-        sb.AppendLine("## 总览");
-        sb.AppendLine();
-        sb.AppendLine("每格是「用到该标签动作的状态机组件数」，一个组件可以同时算进多个标签。");
-        sb.AppendLine();
-        sb.AppendLine($"| 类别 | 状态机组件 | 用到 A–D 的 | {string.Join(" | ", TagOrder)} |");
-        sb.AppendLine($"|---|---|---|{string.Concat(Enumerable.Repeat("---|", TagOrder.Length))}");
-        foreach (var (key, label) in Analysis.Categories) {
-            var records = analysis.Records.Where(r => r.Record.Category == key).ToList();
-            var counts = TagOrder.Select(tag => records.Count(r => r.HasTag(tag)));
-            sb.AppendLine($"| {label} | {records.Count} | {records.Count(r => r.HasGap)} | {string.Join(" | ", counts)} |");
-        }
-
-        sb.AppendLine();
-        sb.AppendLine("只有「SSMP 登记的实体」这一类是主机运行、其他玩家靠转发，A–D 标签在这里就是真正的同步缺口。其他类别的状态机在每台电脑上各自运行：音效、镜头这些效果会在本地照常发生，取主角（B）拿到的是本地的大黄蜂（伤害判定这样反而是对的），问题变成各自的状态和随机结果对不上，那是世界同步要解决的事。");
-        sb.AppendLine();
-        AppendEffects(sb, analysis);
-        AppendEntities(sb, analysis, registry);
-        AppendEntityChildren(sb, analysis);
-        AppendUnregisteredEnemies(sb, analysis);
-        AppendGapRanking(sb, analysis, audit);
-        AppendEntityWatchList(sb, analysis);
-        AppendEntityScenes(sb, analysis);
-
-        sb.AppendLine("## 附：抽查被跳过的资源包组");
-        sb.AppendLine();
-        sb.AppendLine("每组抽最小和最大的包实际读一遍，确认里面没有状态机。");
-        sb.AppendLine();
-        foreach (var sample in scan.SkippedGroupSamples) {
-            sb.AppendLine($"- {sample}");
-        }
-
-        sb.AppendLine();
-        if (analysis.UnknownActions.Count > 0) {
-            sb.AppendLine($"## 附：审计里找不到的动作名（{analysis.UnknownActions.Count}）");
-            sb.AppendLine();
-            sb.AppendLine(string.Join("、", analysis.UnknownActions.OrderBy(n => n, StringComparer.Ordinal).Take(100).Select(n => $"`{n}`")));
-            sb.AppendLine();
-        }
-
-        if (scan.Errors.Count > 0) {
-            sb.AppendLine($"## 附：读取失败的资源包（{scan.Errors.Count}）");
-            sb.AppendLine();
-            foreach (var error in scan.Errors.Take(50)) {
-                sb.AppendLine($"- `{error}`");
-            }
-
-            sb.AppendLine();
-        }
-
-        return sb.ToString();
-    }
-
-    private static readonly (string Effect, string Label)[] EffectLabels = [
-        ("Spawn", "生成物体"),
-        ("Activate", "开关物体/渲染器"),
-        ("HeroRef", "取主角实例"),
-        ("HeroCall", "调用主角方法"),
-        ("Audio", "音效"),
-        ("Particles", "粒子"),
-        ("Camera", "镜头"),
-        ("TimeScale", "时间缩放"),
-        ("Motion", "移动/物理"),
-        ("Animation", "动画"),
-        ("Health", "血量"),
-        ("Random", "随机数"),
-    ];
-
-    private static void AppendEffects(StringBuilder sb, Analysis analysis) {
-        sb.AppendLine("## 按效果看 A–D 动作影响什么");
-        sb.AppendLine();
-        sb.AppendLine("每格是「用到带这种效果的 A–D 动作的状态机组件数」。效果是从动作代码调用的 API 推出来的，只读查询（比如判断主角状态）也会算进「调用主角方法」。");
-        sb.AppendLine();
-        sb.AppendLine($"| 效果 | {string.Join(" | ", Analysis.Categories.Select(c => ShortLabel(c.Key)))} |");
-        sb.AppendLine($"|---|{string.Concat(Enumerable.Repeat("---|", Analysis.Categories.Length))}");
-        foreach (var (effect, label) in EffectLabels) {
-            var counts = Analysis.Categories.Select(c => analysis.Records.Count(r =>
-                r.Record.Category == c.Key && r.Gaps.Any(u => u.Action.Effects.Contains(effect))
-            ));
-            sb.AppendLine($"| {label} | {string.Join(" | ", counts)} |");
-        }
-
-        sb.AppendLine();
-    }
-
-    private static void AppendEntities(StringBuilder sb, Analysis analysis, EntityRegistryData registry) {
-        var groups = analysis.Records
-            .Where(r => r.Record.Category == "entity")
-            .GroupBy(r => r.Record.EntityType)
-            .Select(g => new {
-                Type = g.Key,
-                Count = g.Count(),
-                Places = Places(g.Select(r => Place(r.Record))),
-                Gaps = DistinctActions(g.SelectMany(r => r.Gaps)),
-                Watch = DistinctActions(g.SelectMany(r => r.Uses.Where(u => !u.Action.IsGap))),
-            })
-            .OrderByDescending(g => g.Gaps.Count)
-            .ThenByDescending(g => g.Count)
-            .ToList();
-
-        sb.AppendLine($"## 1. 登记实体自己的状态机（{groups.Count(g => g.Gaps.Count > 0)}/{groups.Count} 种实体用到 A–D）");
-        sb.AppendLine();
-        sb.AppendLine("非主机玩家那边这些状态机是关掉的，只靠主机转发，所以这里的每个 A–D 动作都直接影响敌人在其他玩家眼里的表现。");
-        sb.AppendLine();
-        sb.AppendLine("| 实体类型 | 组件数 | 出现位置 | A–D 动作 | 留意（E/L） |");
-        sb.AppendLine("|---|---|---|---|---|");
-        foreach (var group in groups) {
-            sb.AppendLine($"| {group.Type} | {group.Count} | {Escape(group.Places)} | {Tagged(group.Gaps)} | {Plain(group.Watch, 8)} |");
-        }
-
-        var found = groups.Select(g => g.Type).ToHashSet();
-        var missing = registry.Entries.Select(e => e.Type).Distinct().Where(t => !found.Contains(t)).OrderBy(t => t, StringComparer.Ordinal).ToList();
-        sb.AppendLine();
-        sb.AppendLine($"登记了、但资源里没匹配到状态机的实体类型（{missing.Count}，可能是运行时生成、改名，或者没有状态机）：{(missing.Count == 0 ? "（无）" : string.Join("、", missing))}");
-        sb.AppendLine();
-    }
-
-    private static void AppendEntityChildren(StringBuilder sb, Analysis analysis) {
-        var groups = analysis.Records
-            .Where(r => r.Record.Category == "entity-child" && r.HasGap)
-            .GroupBy(r => (r.Record.EntityType, Object: InstanceSuffix.Replace(r.Record.ObjectName, ""), r.Record.FsmName))
-            .Select(g => new {
-                g.Key.EntityType,
-                g.Key.Object,
-                g.Key.FsmName,
-                Count = g.Count(),
-                Gaps = DistinctActions(g.SelectMany(r => r.Gaps)),
-            })
-            .OrderByDescending(g => g.Gaps.Count)
-            .ThenByDescending(g => g.Count)
-            .ToList();
-        var total = analysis.Records.Count(r => r.Record.Category == "entity-child");
-
-        sb.AppendLine($"## 2. 登记实体的子物体上、自己没登记的状态机（{total} 个组件，{groups.Count} 组用到 A–D）");
-        sb.AppendLine();
-        sb.AppendLine("SSMP 只接管实体物体本身的状态机（`GetComponents<PlayMakerFSM>`）。客户端那份是整个物体克隆出来的，子物体上的状态机在每台电脑上各自运行，里面的动作会在本地发生。要看的是触发它们的事件（通常由实体的状态机发出）在客户端有没有被转发，以及它们自己计时、随机的部分会不会和主机分叉。");
-        sb.AppendLine();
-        sb.AppendLine("| 所属实体 | 子物体 | 状态机 | 组件数 | A–D 动作 |");
-        sb.AppendLine("|---|---|---|---|---|");
-        foreach (var group in groups.Take(60)) {
-            sb.AppendLine($"| {group.EntityType} | {Escape(group.Object)} | {Escape(group.FsmName)} | {group.Count} | {Tagged(group.Gaps)} |");
-        }
-
-        sb.AppendLine();
-    }
-
-    private static void AppendUnregisteredEnemies(StringBuilder sb, Analysis analysis) {
-        var groups = analysis.Records
-            .Where(r => r.Record.Category == "enemy-unregistered")
-            .GroupBy(r => InstanceSuffix.Replace(r.Record.ObjectName, ""))
-            .Select(g => new {
-                Object = g.Key,
-                Count = g.Count(),
-                Places = Places(g.Select(r => Place(r.Record))),
-                Fsms = g.Select(r => r.Record.FsmName).Distinct().ToList(),
-                Gaps = DistinctActions(g.SelectMany(r => r.Gaps)),
-            })
-            .OrderByDescending(g => g.Count)
-            .ToList();
-
-        sb.AppendLine($"## 3. 有 HealthManager 但没登记的物体（{groups.Count} 种）");
-        sb.AppendLine();
-        sb.AppendLine("可能是漏登记的敌人，也可能是能打坏的场景物件。没登记的物体完全不同步，每个玩家看到的是自己电脑上的一份。");
-        sb.AppendLine();
-        sb.AppendLine("| 物体 | 组件数 | 出现位置 | 状态机 | A–D 动作 |");
-        sb.AppendLine("|---|---|---|---|---|");
-        foreach (var group in groups.Take(80)) {
-            sb.AppendLine($"| {Escape(group.Object)} | {group.Count} | {Escape(group.Places)} | {Escape(string.Join("、", group.Fsms.Take(4)))} | {Tagged(group.Gaps)} |");
-        }
-
-        sb.AppendLine();
-    }
-
-    private static void AppendGapRanking(StringBuilder sb, Analysis analysis, AuditData audit) {
-        var rows = analysis.Records
-            .SelectMany(r => r.Gaps.Select(u => (r.Record, Use: u)))
-            .GroupBy(x => x.Use.Action)
-            .Select(g => new {
-                Action = g.Key,
-                Total = g.Count(),
-                ByCategory = Analysis.Categories.Select(c => g.Count(x => x.Record.Category == c.Key)).ToList(),
-                OnEntities = g.Count(x => x.Record.Category is "entity" or "entity-child"),
-                Example = Example(g),
-            })
-            .OrderByDescending(x => x.OnEntities)
-            .ThenByDescending(x => x.Total)
-            .ToList();
-
-        sb.AppendLine($"## 4. A–D 动作使用排行（{rows.Count} 种被实际用到）");
-        sb.AppendLine();
-        sb.AppendLine("按「登记实体 + 实体子物体」的组件数排序，数字是用到该动作的状态机组件数。");
-        sb.AppendLine();
-        sb.AppendLine($"| 动作 | 标签 | 变体来源 | 合计 | {string.Join(" | ", Analysis.Categories.Select(c => ShortLabel(c.Key)))} | 例子（实体/物体 · 状态机 · 状态） |");
-        sb.AppendLine($"|---|---|---|---|{string.Concat(Enumerable.Repeat("---|", Analysis.Categories.Length))}---|");
-        foreach (var row in rows) {
-            var variantOf = string.Join("、", row.Action.VariantOf.Select(v => $"`{v}`"));
-            sb.AppendLine($"| `{row.Action.Name}` | {row.Action.TagText} | {variantOf} | {row.Total} | {string.Join(" | ", row.ByCategory)} | {Escape(row.Example)} |");
-        }
-
-        var used = rows.Select(r => r.Action).ToHashSet();
-        var unused = audit.Actions.Where(a => a.IsGap && !used.Contains(a)).Select(a => a.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
-        sb.AppendLine();
-        sb.AppendLine($"资源里没有任何状态机用到的 A–D 动作（{unused.Count}，可以忽略）：{(unused.Count == 0 ? "（无）" : string.Join("、", unused.Select(n => $"`{n}`")))}");
-        sb.AppendLine();
-    }
-
-    private static void AppendEntityWatchList(StringBuilder sb, Analysis analysis) {
-        var rows = analysis.Records
-            .Where(r => r.Record.Category == "entity")
-            .SelectMany(r => r.Uses.Where(u => !u.Action.IsGap).Select(u => (r.Record, Use: u)))
-            .GroupBy(x => x.Use.Action)
-            .Select(g => new {
-                Action = g.Key,
-                Count = g.Count(),
-                Types = g.Select(x => x.Record.EntityType).Distinct().Count(),
-                Example = Example(g),
-            })
-            .OrderByDescending(x => x.Types)
-            .ThenByDescending(x => x.Count)
-            .ToList();
-
-        sb.AppendLine($"## 5. 登记实体用到的 E/L 动作（{rows.Count} 种）");
-        sb.AppendLine();
-        sb.AppendLine("不算确定的缺口，但修的时候要确认：L 是没处理的动作（客户端那边不会执行），E 是只同步了进入状态那一下。");
-        sb.AppendLine();
-        sb.AppendLine("| 动作 | 标签 | 效果 | 实体种类 | 组件数 | 例子（实体 · 状态机 · 状态） |");
-        sb.AppendLine("|---|---|---|---|---|---|");
-        foreach (var row in rows.Take(60)) {
-            sb.AppendLine($"| `{row.Action.Name}` | {row.Action.TagText} | {string.Join("/", row.Action.Effects)} | {row.Types} | {row.Count} | {Escape(row.Example)} |");
-        }
-
-        sb.AppendLine();
-    }
-
-    private static void AppendEntityScenes(StringBuilder sb, Analysis analysis) {
-        var groups = analysis.Records
-            .Where(r => r.Record.InEntityScene && r.HasGap)
-            .GroupBy(r => r.Record.Scene)
-            .Select(g => new {
-                Scene = g.Key,
-                Count = g.Count(),
-                Examples = g.OrderByDescending(r => r.Gaps.Count())
-                    .Take(3)
-                    .Select(r => $"{InstanceSuffix.Replace(r.Record.ObjectName, "")}·{r.Record.FsmName}（{string.Join("、", r.Gaps.Take(3).Select(u => u.Action.Name))}）")
-                    .ToList(),
-            })
-            .OrderByDescending(g => g.Count)
-            .ToList();
-
-        sb.AppendLine($"## 6. 有登记实体的场景里、用到 A–D 动作的场景物体（{groups.Count} 个场景）");
-        sb.AppendLine();
-        sb.AppendLine("Boss 房的机关、门、会掉下来的东西通常在这里。它们不是实体，每个玩家电脑上各跑各的。");
-        sb.AppendLine();
-        sb.AppendLine("| 场景 | 组件数 | 用到缺口最多的几个 |");
-        sb.AppendLine("|---|---|---|");
-        foreach (var group in groups.Take(60)) {
-            sb.AppendLine($"| {group.Scene} | {group.Count} | {Escape(string.Join("；", group.Examples))} |");
-        }
-
-        sb.AppendLine();
-    }
-
-    public static string Json(Analysis analysis) {
-        var payload = new {
-            fsms = analysis.Records
-                .Where(r => r.Uses.Count > 0)
-                .Select(r => new {
-                    bundle = r.Record.Bundle,
-                    category = r.Record.Category,
-                    entityType = r.Record.EntityType,
-                    entityObject = r.Record.EntityObject,
-                    path = r.Record.ObjectPath,
-                    fsm = r.Record.FsmName,
-                    template = r.Record.TemplateName,
-                    actions = r.Uses.Select(u => new { name = u.Action.Name, tags = u.Action.Tags, states = u.States }),
-                }),
-        };
-        return JsonSerializer.Serialize(payload, new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
-    }
 
     /// <summary>
     /// Writes one tab-separated line per FSM state, plus one per FSM for its global transitions, so events, states
     /// and actions across all FSMs can be searched with grep.
     /// </summary>
-    public static void WriteIndex(Analysis analysis, string path) {
+    public static void Write(ScanResult scan, string path) {
         using var writer = new StreamWriter(path, false, new UTF8Encoding(false));
         writer.WriteLine("category\tentity\tplace\tobject\tfsm\tstate\tactions\ttransitions\tstrings");
-        foreach (var record in analysis.Records.Select(r => r.Record)) {
+        foreach (var record in scan.Fsms) {
             var prefix = string.Join(
                 "\t",
                 record.Category,
@@ -2333,71 +1846,22 @@ internal static class ReportWriter {
         }
     }
 
-    private static string Clean(string text) => text?.Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ') ?? "";
-
-    public static void PrintSummary(Analysis analysis, ScanResult scan) {
+    public static void PrintSummary(ScanResult scan) {
         Console.WriteLine(
-            $"Templates used: {scan.TemplateAttributions} (unresolved {scan.UnresolvedTemplates}); unresolved scripts: " +
-            $"{scan.UnresolvedScripts}; action names missing from the audit: {analysis.UnknownActions.Count}"
+            $"{scan.BundlesScanned} bundles read, {scan.BundlesSkipped} of art and sound skipped; {scan.Fsms.Count} FSMs, " +
+            $"{scan.Templates.Count} templates; templates used: {scan.TemplateAttributions} (unresolved " +
+            $"{scan.UnresolvedTemplates}); unresolved scripts: {scan.UnresolvedScripts}"
         );
-        foreach (var (key, _) in Analysis.Categories) {
-            var records = analysis.Records.Where(r => r.Record.Category == key).ToList();
-            Console.WriteLine($"  {key,-20} {records.Count,6} FSMs, {records.Count(r => r.HasGap),5} use A-D actions");
+        foreach (var category in Categories) {
+            Console.WriteLine($"  {category,-20} {scan.Fsms.Count(record => record.Category == category),6} FSMs");
         }
 
-        var topEntities = analysis.Records
-            .Where(r => r.Record.Category == "entity")
-            .GroupBy(r => r.Record.EntityType)
-            .Select(g => (Type: g.Key, Gaps: DistinctActions(g.SelectMany(r => r.Gaps)).Count))
-            .OrderByDescending(x => x.Gaps)
-            .Take(10);
-        Console.WriteLine("Entities with the most distinct A-D actions: " + string.Join(", ", topEntities.Select(x => $"{x.Type}({x.Gaps})")));
         foreach (var error in scan.Errors.Take(5)) {
             Console.WriteLine($"  error: {error}");
         }
     }
 
-    private static List<ActionGap> DistinctActions(IEnumerable<ActionUse> uses) {
-        return uses.Select(u => u.Action).Distinct().OrderBy(a => a.Name, StringComparer.Ordinal).ToList();
-    }
-
-    private static string Example(IEnumerable<(FsmRecord Record, ActionUse Use)> uses) {
-        var (record, use) = uses
-            .OrderBy(x => x.Record.Category switch { "entity" => 0, "entity-child" => 1, "enemy-unregistered" => 2, _ => 3 })
-            .First();
-        var owner = record.EntityType ?? InstanceSuffix.Replace(record.ObjectName, "");
-        return $"{owner} · {record.FsmName} · {use.States[0]}";
-    }
-
     private static string Place(FsmRecord record) => record.Scene ?? Path.GetFileNameWithoutExtension(record.Bundle);
 
-    private static string Places(IEnumerable<string> places) {
-        var list = places.Distinct().ToList();
-        var shown = string.Join("、", list.Take(4));
-        return list.Count > 4 ? $"{shown} 等 {list.Count} 处" : shown;
-    }
-
-    private static string Tagged(List<ActionGap> actions) {
-        return string.Join("、", actions.Select(a => $"`{a.Name}`<sub>{a.TagText}</sub>"));
-    }
-
-    private static string Plain(List<ActionGap> actions, int max) {
-        var shown = string.Join("、", actions.Take(max).Select(a => $"`{a.Name}`"));
-        return actions.Count > max ? $"{shown} 等 {actions.Count} 个" : shown;
-    }
-
-    private static string ShortLabel(string key) => key switch {
-        "entity" => "实体",
-        "entity-child" => "实体子物体",
-        "enemy-unregistered" => "未登记敌人",
-        "scene" => "场景",
-        "npc" => "NPC",
-        "pool" => "对象池",
-        "corpse" => "尸体",
-        "hero" => "主角",
-        "ui" => "UI",
-        _ => "其他",
-    };
-
-    private static string Escape(string text) => text?.Replace("|", "\\|") ?? "";
+    private static string Clean(string text) => text?.Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ') ?? "";
 }
