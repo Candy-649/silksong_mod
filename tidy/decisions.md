@@ -609,6 +609,13 @@ built" means the user approved the rule but no commit has carried it out yet. Me
 - Exceptions: zones whose events lead to something personal to the player stay local.
 - Source: npc-zones-every-player.md; d4c9ff7.
 
+### D121 A range that lets creatures out while a player is in it counts every player
+- Now: a range of the game that lets the creatures under it out while a player is in it and takes them in as they leave (`ActivationRange`, not reversed, with a `HealthManager` under it) has them out in each game while any player of the room is in it, and takes them in once nobody is (`GamePatcher.CreatureRanges.cs`). The game hears the player of its game itself; another player is in it when their figure's body touches the range.
+- Replaced: each game let a group out only while its own player was in its range, as the range is on the layer that meets the hero's body alone (Hero Detector, 13): Luminary killed a group in her game that never came out in the user's (Memory_Coral_Tower, the logs of 12-01).
+- Old-way signs: an `ActivationRange` left to the game alone where creatures are under it; a group of creatures that is out in one game and "dead or not out here" in another while both players are in the room.
+- Exceptions: the ranges without creatures stay the local player's (sounds, the music marker, the triggers that tell creatures where to go). A player who lies down or is in a film is not counted, like everywhere the players of the room are counted (`PlayerTargetRegistry.GetTrackedPlayers`).
+- Source: log-sweep-1201.md; 50e38a1 (SSMP 0.5.27). USER 12-03 "做这个", to the option "任何一个玩家走进范围，两边都放出来；所有人都离开了才收回去".
+
 ### D53 Anyone can do any interaction from their own game
 - Now: talks, prompts, levers, pickups and triggers work from either player's game. The interaction runs in the local game, on the room's own thing or creature, and only the outcome goes to the others.
 - Replaced: a design where only the scene host's player could talk to a synced creature and the other was told so in chat (10-10, replaced before release).
