@@ -53,6 +53,13 @@ built" means the user approved the rule but no commit has carried it out yet. Me
 - Exceptions: what the hero only gets during play, like `Tool Effects/Amplify_Effect(Clone)` or the needle while it is out in the room, is copied as it is.
 - Source: debug-run-1205.md; local/scripts/storm_copies.py. USER 12-05 "灵丝风暴是很明显的一个白圈，但是她那边只有她炸开的，没有环绕在我周围的", "那场两次风暴她都没看到", "就是很正常的风暴，她也没看到", "有没有更干净一点的做法", "好吧，改吧" (12-06).
 
+### D136 The characters of other players are on the Ignore Raycast layer
+- Now: the character of another player (`PlayerManager.PlayerObjectLayer`, the "Player Prefab" with its box) is on Ignore Raycast (2): no ray of the game that names no layers hits it, it meets only layers 3 and 6, which the game leaves empty, and the game's camera (tk2dCamera, mask FFFFFFB5) draws it. What the mod asks of its box goes by no layer (`Collider2D.Distance`, `OverlapPoint`, `ClosestPoint`). The Pale Nails copy looks for characters on that layer; the NPC zone rule (`MeetsTheLocalPlayerAlone`) takes it while no other player is in the room (SSMP b83fdd6).
+- Replaced: the default layer (0), where Unity put the new object. The game's `CheckCollisionSideEnter`, as it comes into a state after a touch on another layer, shifts that layer twice and looks at layer 0: a ball bounced off the roof (layer 15) and took the head of the other player's character under it for the floor, in that game alone.
+- Old-way signs: code that finds the characters of other players on the default layer (`LayerMask.GetMask("Default")`, `1 << 0`, layer 0 as the character's); a mask that leaves out `PlayerObjectLayer` where it wants the characters.
+- Exceptions: never the player's layer (9): there the character set off the doors and prompts of the player of the game (upstream 434f35a reverted by cdb70a1). The skin page's sitting figure is its own object on layer 0, drawn by its own camera.
+- Source: debug-run-1205.md, partner-figure.md, landing-checks-rising-guard.md. USER 12-06 "34场那个球，那为什么我这里没有算落地，她那边算了", "接着查吧", "为什么不能和本地大黄蜂在一层（", "你看着办吧".
+
 ### D06 Only the hit streak of the partner's hits shows
 - Now: when the partner is hit, the other screen shows only the white streak across them, at a third of its size, without the radial lines.
 - Replaced: 09-23 no hit effect of the partner at all (1123438 removed `low health hit effect`), which replaced the copied hit effects before it. The rule was widened 10-25 (7b27381).
