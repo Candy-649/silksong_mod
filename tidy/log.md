@@ -42,7 +42,7 @@ Left for later:
 - big: MemberHolds for the kinds held while anyone holds them, D48, about 6 commits (Save/CoopSave.PullRings.cs, CoopSave.WorldTriggers.cs, CoopSave.TollBenches.cs, CoopSave.SpikedCogs.cs, CoopSave.Trapdoors.cs)
 
 For the user:
-- The challenge made here gives up after 3 s while the local player is still in the air or healing (D127)
+- The challenge made here gives up after 3 s while the local player is still in the air or healing (D127). USER 12-06 "乙": no limit, until the intro turns the player to the boss or ends; built ec8df22, with the always-true SpotPath test gone.
 
 Rejected: 1 (the server's copy of a co-op save update onto CoopSaveUpdate.Copy(), which copies every list once more per relayed update on the host's game, D69; the two field lists match today).
 
@@ -54,7 +54,7 @@ Review (one round): 1 medium, 4 low, all fixed, none reverted.
 - low 00c306c: the beam shot still drew at full strength; the poisoned brew's trail was faded once on the trail its pieces are made of, so their pictures showed in full and the strength stayed what it was when made. Fixed by FaintEachTime on both copies of the shot and on the trail, whose pieces take the way along and draw as they come out (b7b7aa2; D120).
 - low 2b20894: the race line after racing alone left out members checked in but in another room. Fixed: both lines that say who is gone name everyone not in the room (4e6ef2f).
 - low 2aa4f49: on the mod's own resends (UDP), two answers of a room lost in a row kept the older. Fixed: resent data merged the oldest first, a collection in made order, of the rest the newest kept (2524d9f; D97).
-Change lines a703571. SSMP pushed b22805f..a703571.
+Change lines a703571. SSMP pushed b22805f..ec8df22.
 
 ## 2026-11-12, cd45757..933ed32
 
