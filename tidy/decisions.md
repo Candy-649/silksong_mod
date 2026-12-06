@@ -125,6 +125,13 @@ built" means the user approved the rule but no commit has carried it out yet. Me
 - Exceptions: none known.
 - Source: skin-mod-compat.md, spike-ball-render-glitch.md; 438f4cc. USER 11-01 "我们都用其他皮肤了就不要启动这个player color, 不管选了什么颜色都不应该启动player color"; ee802a4: USER 12-06 "但是player color之前不是就说改成只有在使用换色斗篷的时候才active吗，本模组本来就在换装界面代玩家管理active文件呀".
 
+### D135 One copy of each picture that a skin mod dresses a sheet with
+- Now: a picture without a name that a mod puts on an atlas of one of the game's tk2d sheets while a loaded scene's handlers run, on an atlas that showed the game's texture as the scene came, is kept once, for the names of the sheet and of that texture (as skins name their files), and drawn from the graphics card alone (its copy in memory let go). A sheet that the game loads anew wears the kept picture before any handler of the scene runs, so Customizer reads nothing (`KeptSkinArt`, `SceneEventGuard.BeforeSceneLoaded`/`AfterSceneLoaded`, cc340c0). It goes by the game's sheets, not by one skin mod. A skin chosen or switched on the 我的皮肤 page starts the kept pictures anew (`KeptSkinArt.Forget`); `OwnSkin.DressLoaded` leaves an atlas that wears its kept picture as it is. The pictures are kept for good, at most one of each: the game lets go of what nothing uses only as a player dies, travels far, starts a save or goes back to the menu (`SceneLoadInfo.AlwaysUnloadUnusedAssets`).
+- Replaced: Customizer reading the picture of a sheet again each time the game loaded the sheet anew, each copy kept readable (twice its size) and the copies of before staying: 12-05, +192 MB per visit of one boss room, the skin's pictures 1.8 GB at the first room to some 5.5 GB.
+- Old-way signs: a skin's file read again for an atlas whose picture is kept; a second copy of a kept picture made by this mod; a skin's picture kept readable while nothing reads its pixels; code that tells a skin's picture by one skin mod's rules where the game's sheets tell.
+- Exceptions: a mod that writes into the game's own texture (CustomizerT2D) keeps one copy of its own, which goes with the texture; nothing is kept of it. The copies of sheets for other players' figures (`CopyUtil.IsSheetCopy`) wear what their players wear. A skin switched by hand while the game runs shows on a sheet loaded anew after a restart, as on any sheet Customizer dressed already.
+- Source: debug-run-1205.md, skin-mod-compat.md; cc340c0. USER 12-06 "那个圣诞皮肤，不能替它释放之前的吗（", "按乙做吧，做法尽量对所有换皮mod通用".
+
 ### D74 A rider's height above a moving lift comes from the rider's own game
 - Now: on a moving lift each game sends how high its own hero stands above the lift (once when standing, about 20 times a second while jumping, once on landing, and a jump off mid-ride); the other games show the figure at that height on their lift (`CoopSave.Lifts`, `LiftReplay`, `CoopSaveUpdateKind.LiftRide`).
 - Replaced: the figure pinned to the lift at the height it boarded, as positions lag behind a moving lift; a jump at the start pinned it in the air (8481299, 0.4.143).
@@ -877,7 +884,7 @@ built" means the user approved the rule but no commit has carried it out yet. Me
 - Source: gc-garbage-hot-paths.md, lag-triage-windows-events.md, room-load-fsm-error-spam.md; f6f80a4, b960cd3, dfe1c78, 71a5e49. USER 10-18 "单人不卡、联机打 boss 卡". e298329: USER 11-29 "还有打翠庭双子的时候我特别卡，很奇怪呢".
 
 ### D70 Scene event handlers run one at a time
-- Now: Unity's scene event handlers are called one at a time through `SceneEventGuard`, so a handler that throws is logged and the later ones still run.
+- Now: Unity's scene event handlers are called one at a time through `SceneEventGuard`, so a handler that throws is logged and the later ones still run. Around the handlers of a loaded scene it raises `BeforeSceneLoaded` and `AfterSceneLoaded`, called the same way (D135).
 - Replaced: Unity calling all handlers in one go, where the first one that threw stopped the rest (b261f18). The guard wraps Unity's own invoke, so subscribing with `SceneManager.sceneLoaded +=` is fine.
 - Old-way signs: handlers that catch and swallow everything themselves to protect the others; a second guard or invoke loop of their own.
 - Exceptions: none known.
