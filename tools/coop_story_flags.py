@@ -60,10 +60,9 @@ OVERRIDES = {
     # wins and the check takes the save played longer, never the larger value. Decided 2026-10-06 ("12加吧")
     'bonetownPilgrimHornedCount': ('shared-world', 'how long a pilgrim stays in the town, a countdown of TimePassesElsewhere'),
     'bonetownPilgrimRoundCount': ('shared-world', 'how long a pilgrim stays in the town, a countdown of TimePassesElsewhere'),
-    # Clocks that only TimePasses moves, of rewards that grow for this player and are personal (farmer_grub*,
-    # CrawbellCurrency, GrowstoneState): shared, one player's harvest would take the time off the other's clock
-    # without giving them anything. Decided 2026-10-06
-    'grubFarmerTimer': ('personal-reward', 'clock of the grubs a farmer grows for this player (farmer_grub* are personal)'),
+    # Clocks that only TimePasses moves, of rewards that grow for this player and are personal (CrawbellCurrency,
+    # GrowstoneState): shared, one player's harvest would take the time off the other's clock without giving them
+    # anything. Decided 2026-10-06
     'CrawbellTimer': ('personal-reward', 'clock of the currency of this player\'s crawbell (CrawbellCurrency is personal)'),
     'GrowstoneTimer': ('personal-reward', 'clock of this player\'s growstone (GrowstoneState is personal)'),
     # The ride this player bought (CaravanSpider.OnPurchasedItem): where it goes, which nothing reads back, and which
@@ -145,6 +144,22 @@ OVERRIDES = {
     # board offered the wish and the other's did not (USER 11-16 "我这里祈愿板上没有闪光，没有新祈愿，但是我朋友那边
     # 却有"). The corpse that takes it back as the wish is done gives a reward, which made it read as one
     'songChevalierQuestReady': ('shared-world', 'offer of a board wish that TimePasses sets from counts of this save'),
+    # The farm where a character grows grubs, which follows the host (USER 12-06 "蛆和蛆的npc按房主那边来"). Each game
+    # let them grow by its own play time, so after the same deaths a grub had grown in one game that still grew in the
+    # other, and the farmer, who always tends a growing one, stood by it in one game only. Now only the host's game lets
+    # them grow (SSMP CoopSave.GrubFarm), what it grows reaches every save, a grub broken open in any game is gone in
+    # all, and the size of the farm that the farmer's talks set is the farm's. Its clock is a float, which the live
+    # sync cannot carry, and only the host's game moves it: a join takes the host's (host_sync/fields.py). Replaces the
+    # decision of 2026-10-06 that each player's farm was their own
+    'farmer_grubGrowing_1': ('shared-world', 'grub growing on the farm, which follows the host'),
+    'farmer_grubGrowing_2': ('shared-world', 'grub growing on the farm, which follows the host'),
+    'farmer_grubGrowing_3': ('shared-world', 'grub growing on the farm, which follows the host'),
+    'farmer_grubGrown_1': ('shared-world', 'grub grown on the farm, which follows the host'),
+    'farmer_grubGrown_2': ('shared-world', 'grub grown on the farm, which follows the host'),
+    'farmer_grubGrown_3': ('shared-world', 'grub grown on the farm, which follows the host'),
+    'grubFarmLevel': ('shared-world', 'size of the farm, which follows the host'),
+    'grubFarmerTimer': ('personal-reward', 'clock of the farm, which only the host\'s game moves; a float, which the '
+                        'live sync cannot carry: a join takes the host\'s'),
     # The waking of the knight that sleeps in its tube (cog_10), a story scene that a player's talk sets off, which now
     # waits until every player is next to it and plays in every game (BossRoomCoop.TalkStories of SSMP; USER 11-27
     # "改吧"). It read as a boss's record, as the FSM that writes it was taken for the knight's, and only the waker's save

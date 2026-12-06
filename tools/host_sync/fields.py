@@ -111,8 +111,11 @@ put('BelltownFurnishingDesk BelltownFurnishingSpa BelltownFurnishingFairyLights 
     'BelltownFurnishingSpaAvailable BelltownHousePaintComplete', 'ONLY_ADD', 'OR',
     'home furnishing: a world purchase for the shared home (earlier rule: world purchases shared); only-add so a client never loses one it paid for')
 put('BelltownHouseColour', 'UNSURE', 'take host if host painted', 'paint colour bought for the home; suggested: host value when the host painted, else keep client')
-put('CrawbellCurrency CrawbellCurrencyCaps CrawbellTimer CrawbellCrawsInside GrowstoneState GrowstoneTimer grubFarmerTimer '
-    'farmer_grubGrowing_1 farmer_grubGrown_1 farmer_grubGrowing_2 farmer_grubGrown_2 farmer_grubGrowing_3 farmer_grubGrown_3 '
+put('grubFarmerTimer farmer_grubGrowing_1 farmer_grubGrown_1 farmer_grubGrowing_2 farmer_grubGrown_2 farmer_grubGrowing_3 '
+    'farmer_grubGrown_3 grubFarmLevel', 'HOST', 'take host',
+    'the farm where a character grows grubs, its size and its clock follow the host: only the host\'s game lets them '
+    'grow (SSMP CoopSave.GrubFarm) (USER 12-06 "蛆和蛆的npc按房主那边来")')
+put('CrawbellCurrency CrawbellCurrencyCaps CrawbellTimer CrawbellCrawsInside GrowstoneState GrowstoneTimer '
     'GrubFarmerSilkGrubsSold GrubFarmerMimicValueList mossBerryValueList druidMossBerriesSold dicePilgrimBank '
     'HalfwayDrinksPurchased HalfwayNectarPaid pinGalleriesCompleted PinGalleryWallet tookRestroomRosaries '
     'mosstownAspidBerryCollected bonegraveAspidBerryCollected bonetownAspidBerryCollected '
