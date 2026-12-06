@@ -56,6 +56,13 @@ Review (one round): 1 medium, 4 low, all fixed, none reverted.
 - low 2aa4f49: on the mod's own resends (UDP), two answers of a room lost in a row kept the older. Fixed: resent data merged the oldest first, a collection in made order, of the rest the newest kept (2524d9f; D97).
 Change lines a703571. SSMP pushed b22805f..ec8df22.
 
+The four big items, built the same day at USER 12-06 "那四个改动也改？" "做吧", each with one review round (all findings fixed or judged not real, none reverted):
+- D48 MemberHolds: ad7a08a, 6cd475f, ae340d3, 6411a46, 48f223e, 5c2902a; review 4ef6177 (holds let go of as the local game loses the server and as any member drops).
+- D49 word ages and the carriage: d4ba098, 3e1a5ef; review 213f23d (drive sent only for the local driver and as it stops; a word of a stop is a place).
+- D08/D09 pins and tacks under ToolCopies: e344a47, b3f1f76, 65fa6ea; review a30444f (struck-back flight, no own break time, broken is not stuck, piercers, numbers read as the change goes, tack facing, foreign attacks).
+- D02 looks in every update (USER chose 乙; the hit and the dust of an instant go once with the move, the needle stays a hero part): 4f78a47, 2429ce1..8eba83c; review a6be10c (one holder per ring, missing rings and figures looked for every 3 s). D02's exception is settled with it.
+Change lines 4ce6e7e. SSMP pushed ec8df22..4ce6e7e.
+
 ## 2026-11-12, cd45757..933ed32
 
 Third run (register D01-D105). At the user's word ("只整上次之后的有什么用，上次理过也没把这个问题揪出来啊") the readers searched the whole code, not only the commits since cd45757, and followed every hidden backstop (an else, an expiry, a "never came" branch) to what still reaches it. Four readers sent 48 findings. Merged, these come to 40 items: 15 picked (7 quiet, 8 visible), 11 later, 9 big, 2 for the user, 3 exceptions written into the register (D14 with a pointer from D45, D53, D74), 0 rejected.
