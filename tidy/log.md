@@ -1,5 +1,61 @@
 # Code tidy log
 
+## 2026-12-06, 933ed32..b22805f
+
+Fourth run (register D01-D141). Four readers sent 49 findings. Merged, these come to 37 items: 15 picked (11 quiet, 4 visible), 14 later, 4 big, 1 for the user, 2 exceptions written into the register (D82, D36), 1 rejected.
+
+Picked:
+- T1 Delete upstream code nothing reaches: SSMP.Fsm.FadeAudio, four EntityType values, the registry's non_acquiring_ranges, UiManager.EnterGameFromMultiplayerMenu, the coroutine bookkeeping of CoroutineCancelComponent, the lift ride's StartedAt
+- T2 Delete the client-to-server ServerSettings packet path and the console sender branch of /team, both left without a sender (D105)
+- T3 Strip the unread internal_name from the registry, and the Coral Conch Driller's kept name that the mourning giant's own entry made dead (D95)
+- T4 The NPC-zone check reads the constant layer of other players' characters, not the first other player's (D136, D37)
+- T5 ShownParts goes by ScenePath.GetUnder, and the two log-only PathOf copies become one
+- T6 A hurt halves the freeze through the hook's flag, as the Witch bind blow does (D125, D139)
+- T7 One send-to-each for the four member-list sends (lift ride, lift move, wish turn-in, members elsewhere)
+- T8 SharedDice.NameOwn for the 23 "an own creature rolls under its place" call sites (D109)
+- T9 Stale words: copy-era and one-partner comments (FleaBrew, Death), registry field docs, shared dialogue, the mod settings' save-mirror doc
+- T10 Put-backs drop the scene-host branch that no creature reaches since every kind is each game's own (D109)
+- T11 Delete the arena's 5 s give-up on the scene host's start, which no case reaches (D14, D77)
+- T12 visible: race lines name every missing member, not the first of the roster (D37)
+- T13 visible: a joiner whose host answers late keeps waiting, with no load of the save unaligned "as on a server nobody hosts" (D105, D36)
+- T14 visible: no asking again what is in a room after a room change (D97)
+- T15 visible: the older tool effects and the lantern's haze are drawn fainter by the teammate-effects choice like the rest (D120)
+
+Left for later:
+- The prison clothes-grab stand-in beside HeroRoomFigure: read a slab_16 grab log for the room figure first, then delete it or make it through HeroCopies.Make and ShowBodyUnlessHidden, D05 (Save/CoopSave.ClothesGrab.cs, Animation/Effects/HeroRoomFigure.cs, HeroChildEffects.cs)
+- HeroCopies.Make with a prepare step for the hand-made copies of hero parts, D134 (Animation/Effects/HeroCopies.cs, HeroChildEffects.cs, HeroHarpoon.cs, HeroRoomFigure.cs)
+- HeroCopies.SameChild onto an indexed ScenePath under a root (Animation/Effects/HeroCopies.cs, Game/Client/ScenePath.cs)
+- NameWhileHidden onto KeptFromDrawing (Animation/Effects/HeroHidden.cs, Util/KeptFromDrawing.cs)
+- FsmReader.WayOn: the told catch and the tell from outside look up global ways first, as the game does, D111 (Entity/Action/FsmReader.cs, Save/CoopHits.ThrownCatches.cs, Save/CoopSave.OwnTells.cs)
+- One list of the camera-shake actions; check first whether a hold runs CameraRumbleSequence, D91 (Entity/Action/FsmReader.Player.cs, Save/CoopSave.OwnCreatures.cs)
+- The prison catch's 30 s and 40 s clocks; check first that every way the cage lets go is followed, D77 (Save/CoopSave.PrisonCapture.cs)
+- One rule for who is on the creatures' list (film, cocoon, spawn), D42 (PlayerTargetRegistry.cs, BossRoomCoop.Cutscenes.cs, Save/CoopSave.Rescue.cs, PlayerManager.cs)
+- One held step for the wish begin and the delivery end, D110/D40 (Save/CoopSave.WishRead.cs, Save/CoopSave.Deliveries.cs, Save/CoopSave.WishConfirm.cs)
+- One HeldHero for the two ControlVersion holds and one taken-by-game test (MinigameCoop.Watching.cs, Save/CoopSave.WishConfirm.cs, Save/CoopSave.Deliveries.cs)
+- The nested try/catch blocks of the send loop under its one catch; a throw in HeldAfterRenewal must still count as not connected, D77 (Networking/UpdateManager.cs)
+- The pause menu onto the backpack's _keepTimeRunning; needs the game's pause call checked, D68 (Game/Client/PauseManager.cs)
+- Three Chinese lines that say 同步 or 消息, D63 (Save/CoopSave.Check.cs, Save/CoopSave.Deliveries.cs, Save/CoopSave.PrisonCapture.cs)
+- The server's relay of co-op updates without a new list and closure per update, with the per-target copy weighed, D69 (Game/Server/ServerManager.cs, Networking/Server/ServerUpdateManager.cs)
+- big: the partner's pins and tacks under ToolCopies, then the four effect classes, ToolPlacements and the tink bridge out, D08/D09, 3 commits (Animation/Effects/Tools/*, AnimationManager.cs, Save/CoopHits.cs)
+- big: one SaidAgain helper for the seven sub-effect resends, D02, 2 commits plus a talk with the user (HeroHidden.cs, HeroRoomFigure.cs, HeroChildParticles.cs, HeroHit.cs, HeroDust.cs, HarpoonRingLook.cs, HeroHarpoon.cs)
+- big: lift, lava and carriage words aged by both round trips, and LiftDrive sent on a change only, D49, 2 commits and three wire layouts (Save/CoopSave.LiftReplay.cs, CoopSave.LavaChase.cs, CoopSave.Carriage.cs, CoopSave.RoomClocks.cs)
+- big: MemberHolds for the kinds held while anyone holds them, D48, about 6 commits (Save/CoopSave.PullRings.cs, CoopSave.WorldTriggers.cs, CoopSave.TollBenches.cs, CoopSave.SpikedCogs.cs, CoopSave.Trapdoors.cs)
+
+For the user:
+- The challenge made here gives up after 3 s while the local player is still in the air or healing (D127)
+
+Rejected: 1 (the server's copy of a co-op save update onto CoopSaveUpdate.Copy(), which copies every list once more per relayed update on the host's game, D69; the two field lists match today).
+
+Register wording to look at (not changed in this run): D10 still says the figure is on layer 0 (D136 replaced it); D02's exception still says it is unknown whether the uncounted path is on purpose; D25's Now still says start picks wait for the scene host (D115 replaced it); D118's exception should point at D49; D109 names GrabFeltBy, which D126 lists as an old-way name; D95's kept names (T3 changes them).
+After the review these were put right: D10 (the layer is D136's), D25 (start picks are D115's), D118 (points at D49), D109 (the part grab is D126's). D02 stays, as nothing new is known of the uncounted path; D95 stays, as T3 kept the Coral Conch Driller's name.
+
+Review (one round): 1 medium, 4 low, all fixed, none reverted.
+- medium 6dbf9e0: with three players, a scene host that left as a start was asked answered nothing, and the player who took the room over outside the gates started nothing; with the 5 s give-up gone the one behind the gates waited for good. Fixed by an ask of whoever runs the room now, on the transfer the server sends everyone in the room (2e6b3af; D123).
+- low 00c306c: the beam shot still drew at full strength; the poisoned brew's trail was faded once on the trail its pieces are made of, so their pictures showed in full and the strength stayed what it was when made. Fixed by FaintEachTime on both copies of the shot and on the trail, whose pieces take the way along and draw as they come out (b7b7aa2; D120).
+- low 2b20894: the race line after racing alone left out members checked in but in another room. Fixed: both lines that say who is gone name everyone not in the room (4e6ef2f).
+- low 2aa4f49: on the mod's own resends (UDP), two answers of a room lost in a row kept the older. Fixed: resent data merged the oldest first, a collection in made order, of the rest the newest kept (2524d9f; D97).
+Change lines a703571. SSMP pushed b22805f..a703571.
+
 ## 2026-11-12, cd45757..933ed32
 
 Third run (register D01-D105). At the user's word ("只整上次之后的有什么用，上次理过也没把这个问题揪出来啊") the readers searched the whole code, not only the commits since cd45757, and followed every hidden backstop (an else, an expiry, a "never came" branch) to what still reaches it. Four readers sent 48 findings. Merged, these come to 40 items: 15 picked (7 quiet, 8 visible), 11 later, 9 big, 2 for the user, 3 exceptions written into the register (D14 with a pointer from D45, D53, D74), 0 rejected.
