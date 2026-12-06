@@ -60,6 +60,13 @@ built" means the user approved the rule but no commit has carried it out yet. Me
 - Exceptions: never the player's layer (9): there the character set off the doors and prompts of the player of the game (upstream 434f35a reverted by cdb70a1). The skin page's sitting figure is its own object on layer 0, drawn by its own camera.
 - Source: debug-run-1205.md, partner-figure.md, landing-checks-rising-guard.md. USER 12-06 "34场那个球，那为什么我这里没有算落地，她那边算了", "接着查吧", "为什么不能和本地大黄蜂在一层（", "你看着办吧".
 
+### D137 The characters of other players set off the room's mechanisms themselves, never from a guessed place (decided, not built)
+- Now: to be built after the sync of creatures is done. The character of another player should be seen by the room's mechanisms as the game sees its own player (the player's layer 9 and tag "Player"; plates also want a real contact on their top), and set nothing off while the smoothing guesses where it goes on (`PredictiveInterpolation` going on by itself, which the mod knows). A mechanism that the character sets off in every game is not sent any more. Before it is built: every reaction of the game to "the player came in" that acts on the local player gets the guard that doors and prompts have (`ILTransitionPointOnTrigger2D`, `ILInteractableBaseAddInside`), from some 190 handlers in the game's code (`OnTriggerEnter2D`, `OnTriggerStay2D`, `OnCollisionEnter2D`) and the trigger checks of FSMs; what the user made per player (regrowing crumble plats, `PersonalPlaces` things) leaves the character out.
+- Replaced (once built): D136 (the character on Ignore Raycast), and the replays of the mechanisms the character then sets off itself (`CoopSave.WorldTriggers`, plates).
+- Old-way signs: none yet.
+- Exceptions: checked 12-06, each needs a guard: `HazardRespawnTrigger.OnTriggerEnter2D` moves the local player's hazard respawn point for anything on layer 9; `PressurePlateBase.OnCollisionEnter2D` bounces `HeroController.instance` while the plate is forced.
+- Source: figure-triggers-plan.md, partner-figure.md. USER 12-06 "为什么对方能触发机关不是一件好事", "2根本不是问题，1的说法也很奇怪…", "很简单猜测的位置不能触发机关就可以", "猜测的部分本来就是我们用算法添上去的，是可以溯源的", then of the two ways told (甲 keep, recommended; 乙 this) "下次做，等怪物同步搞完做".
+
 ### D06 Only the hit streak of the partner's hits shows
 - Now: when the partner is hit, the other screen shows only the white streak across them, at a third of its size, without the radial lines.
 - Replaced: 09-23 no hit effect of the partner at all (1123438 removed `low health hit effect`), which replaced the copied hit effects before it. The rule was widened 10-25 (7b27381).
