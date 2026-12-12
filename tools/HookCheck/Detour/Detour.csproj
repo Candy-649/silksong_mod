@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>MonoMod.RuntimeDetour</AssemblyName>
+    <AssemblyVersion>99.0.0.0</AssemblyVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="D:\STEAM\steamapps\common\Hollow Knight Silksong\BepInEx\core\MonoMod.Utils.dll" Private="false" />
+  </ItemGroup>
+
+</Project>

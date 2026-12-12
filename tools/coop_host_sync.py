@@ -43,6 +43,7 @@ def blocks(path):
             if name is not None:
                 yield name, lines
             name, lines = line.split(' : ', 1)[1] if ' : ' in line else line[3:], []
+            name = name.split(' (layer ', 1)[0]
         elif name is not None:
             lines.append(line.strip())
     if name is not None:
@@ -117,7 +118,8 @@ COUNTED = {
 # who handed theirs over uses up nothing of the joining player's
 STORY = {
     'Belltown House Key', 'Dock Key', 'Dock Demo Key', 'Ward Boss Key', 'Coral Chunk', 'Craw Summons', 'Crawbell',
-    'Farsight', 'Materium', 'White Flower', 'Wood Witch Item', 'Blue Goop Jar',
+    'Farsight', 'Materium', 'White Flower', 'Wood Witch Item', 'Blue Goop Jar', 'Fort Cell Key', 'Bay Island Lab Key',
+    'Mansion Bedroom Key', 'Hornet House Flag', 'Bay Lightning Shield',
 }
 
 items = {}
@@ -231,6 +233,7 @@ LOCK_IDS = {
     # ItemReceptacle --fields persistent --resolve <scene>.bundle)
     ('crawl_02', 'lock'): 'aspid_sealed_gate_stone',
     ('ward_01', 'key_machine'): 'under_lift_large',
+    ('bay_fort_08', 'lock'): 'bay_simple_key_gate',
 }
 locks = collections.defaultdict(list)
 receptacles = []
@@ -239,7 +242,7 @@ for line in open(os.path.join(dumps, 'dump_receptacle.txt'), encoding='utf-8', e
     line = line.rstrip('\n')
     if line.startswith('== '):
         scene = line[3:].split(chr(92))[-1].split('.bundle : ')
-        current = {'scene': scene[0].lower(), 'name': scene[1] if len(scene) > 1 else ''}
+        current = {'scene': scene[0].lower(), 'name': scene[1].split(' (layer ', 1)[0] if len(scene) > 1 else ''}
         receptacles.append(current)
     elif current is not None:
         stripped = line.strip()

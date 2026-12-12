@@ -30,6 +30,8 @@ OWN_COMPONENTS = {
     'CollectableItemPickup', 'GeoControl', 'ShellShard', 'SavedItemTrackerMarker', 'MemoryOrbSource', 'SilkGrubCocoon',
     'BreakableHolder', 'GeoRock', 'RosaryCache', 'RosaryCacheString', 'RosaryCacheHanging', 'RosaryCacheShrine',
     'CurrencyObject',
+    # Waters and lava that one catch can be fished out of, which save that the player caught it (game 1.1)
+    'ReelbugSource', 'SurfaceWaterRegion', 'LavaBox',
 }
 OWN_FSMS = {'Chest Control', 'Heart Container Control'}
 OWN_ACTIONS = re.compile(
@@ -56,7 +58,7 @@ ARENA_NAMES = re.compile(r'battle ?scene', re.I)
 # SSMP's ArenaCoop.BossArenaScenes holds the same list
 BOSS_ARENA_SCENES = {
     'tut_03', 'room_crowcourt_02', 'shadow_18', 'coral_27', 'dust_chef', 'bone_steel_servant', 'song_04',
-    'weave_03', 'slab_16b',
+    'weave_03', 'slab_16b', 'bay_01_boss', 'bay_cave_11',
 }
 # Arenas that play a memory, which is no win of the world
 MEMORY_SCENE = re.compile(r'^memory_', re.I)
@@ -70,8 +72,14 @@ PERSONAL_ARENAS = {('slab_16', 'Battle Cloaked Scene')}
 WON_MARK_PREFIX = 'SSMP Won '
 LIVE_ONLY_ARENAS = {
     'ant_08': 'Battle Scene', 'arborium_11': 'Battle Scene', 'song_07': 'Battle Scene', 'ward_09': 'Battle Scene',
-    'shadow_28': 'Battle Scene',
+    'shadow_28': 'Battle Scene', 'bay_fort_12': 'Battle Scene',
 }
+# Walls that fall shut behind a player on the way out of a place that floods: each game has them fall as its own player
+# gets away, and a partner who is still inside would find the way out shut (game 1.1)
+SHUT_BEHIND = re.compile(r'^CollapseWall BlueWhale Escape')
+# Numbers of the player data that both saves share with the story flags (tools/coop_story_flags.py), which the object
+# that sets them leaves to those
+SHARED_NUMBERS = {'Bay_Fort_06_shortcut_progress'}
 # Flags of the player data that scripted scenes set while they play
 SCRIPT_FLAGS = {'disableInventory', 'disablePause', 'disableSaveQuit', 'isInvincible'}
 # Flags of objects that free a character, reopen a story gate or close a challenge: copying them could skip a scene, or
@@ -116,7 +124,7 @@ def player_data(row):
             return names, ('kept', 'player data ' + text)
         action = match.group(1)
         params = dict(re.findall(r'(\w+)=([^,]*)', match.group(2)))
-        if action.endswith('Test'):
+        if action.endswith('Test') or (params.get('floatName') or params.get('VariableName')) in SHARED_NUMBERS:
             continue
         if action == 'SetPlayerDataBool':
             name, value = params.get('boolName', ''), params.get('value', '')
@@ -163,6 +171,11 @@ def classify(row):
             return 'kept', 'action ' + own_actions[0], set()
         if OWN_NAMES.search(row['id']):
             return 'kept', 'name', set()
+        if SHUT_BEHIND.search(row['id']):
+            return 'kept', 'shuts behind a player', set()
+        # Whether a lift was unlocked goes to the partner with the lift itself (LiftUnlock)
+        if 'LiftControl' in components:
+            return 'kept', 'lift', set()
 
     reward_actions = sorted(action for action in actions | split(row['parent_actions']) if REWARD_ACTIONS.match(action))
     if reward_actions:
@@ -211,7 +224,9 @@ with open(report, 'w', encoding='utf-8', newline='') as out:
             world[key[0]].add(row['id'])
             companions[key[0]][row['id']] |= names
         else:
-            not_shared.add(key)
+            # Numbers are saved apart from booleans, like the side that a lever was hit from under the lever's own ID
+            if row['kind'] == 'PersistentBoolItem':
+                not_shared.add(key)
             if category in ('reward', 'arena', 'boss', 'scripted') or reason.startswith(('player data', 'flag')):
                 reasons[category + ': ' + re.sub(r'\d+', '#', reason)] += 1
         writer.writerow([row['scene'], row['id'], category, reason, ','.join(sorted(names)), row['kind'], row['path'],

@@ -43,6 +43,9 @@ ITEM_DUMPS = {
 # apart from materials: a single one exists, a character or a machine takes it, and the world shows the result
 UNIQUE_PLOT = {
     'Crawbell', 'Craw Summons', 'White Flower', 'Wood Witch Item', 'Coral Chunk', 'Broken SilkShot', 'Blue Goop Jar',
+    # Game 1.1: the key of a cell, whose lock is a state machine rather than a receptacle, what hangs over the shared
+    # house once it is put up, and the shield of the one boat, which a talk gives both players and one hands over
+    'Fort Cell Key', 'Hornet House Flag', 'Bay Lightning Shield',
 }
 # Fake collectables that only write the player data and gate the story, the only ones of their kind that are shared:
 # the maps, the upgrades and the quills that count a state stay with each player

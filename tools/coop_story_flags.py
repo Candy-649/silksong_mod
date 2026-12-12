@@ -30,10 +30,11 @@ Each shared int also gets a merge hint: "max" when every write adds a positive a
 Usage: py tools/coop_story_flags.py [reports dir] [coop-story-flags.json]
   reads <reports>/playerdata-fields.tsv, playerdata-writes.tsv, playerdata-reads.tsv, playerdata-quest-targets.tsv,
   playerdata-code-writes.tsv and playerdata-code-reads.tsv, and writes <reports>/coop-story-flags.tsv and the JSON
-  (default <reports>/coop-story-flags.json) with only the shared-world fields: {"Bools": [], "Ints": [], "Strings": [], "Enums": [], "Records": []}, where Enums has the
-  fields of all other types and Records has the fields among Bools and Enums that record something done for good,
-  like the win of an arena or a furnishing of the shared house, which a check keeps if either save has them (a boolean
-  that is set, another field that is not 0)
+  (default <reports>/coop-story-flags.json) with only the shared-world fields: {"Bools": [], "Ints": [], "Floats": [],
+  "Strings": [], "Enums": [], "Records": []}, where Floats has those that the game only sets to whole numbers, Enums
+  the fields of all other types and Records the fields among Bools, Floats and Enums that record something done for
+  good, like the win of an arena or a furnishing of the shared house, which a check keeps if either save has them (a
+  boolean that is set, another field that is not 0)
 """
 import collections
 import csv
@@ -166,12 +167,70 @@ OVERRIDES = {
     # had it, while GameManager.TimePasses moves the knight on from it into flags of the shared world
     # (songChevalierActiveIn*): the other save said that it still slept and had it elsewhere at once
     'wokeSongChevalier': ('shared-world', 'woken once for every player; TimePasses moves the knight on from it'),
+
+    # ---------------------------------------------------------------- the bay of game 1.1 (2026-12-12)
+    # The places that the boat and the submersible go to: one player finds one, through a telescope or from a character,
+    # and both can go there, as with the stations that one of them opened. The raft's goes again once its wish is done
+    'DiscoveredLocation_Reef': ('shared-world', 'place that the boat and the submersible go to, found for both'),
+    'DiscoveredLocation_Blue': ('shared-world', 'place that the boat and the submersible go to, found for both'),
+    'DiscoveredLocation_Raft': ('shared-world', 'place that the boat and the submersible go to, found for both'),
+    'DiscoveredLocation_Fort': ('shared-world', 'place that the boat and the submersible go to, found for both'),
+    'DiscoveredLocation_Mansion': ('shared-world', 'place that the boat and the submersible go to, found for both'),
+    'DiscoveredLocation_DeepCave': ('shared-world', 'place that the boat and the submersible go to, found for both'),
+    'DiscoveredLocation_Pillars': ('shared-world', 'place that the boat and the submersible go to, found for both'),
+    'DiscoveredLocation_Armada': ('shared-world', 'place that the boat and the submersible go to, found for both'),
+    # The shield that the boat needs for one of its trips: there is one in the world, which a talk after a fight gives
+    # both players (coop_story_items.py), and one of them hands theirs over for the one boat, which carries it from then
+    # on. The mark of the pickup goes with it, as the first trip there is free for whoever has it
+    'Boatbug_gaveLightningShield': ('shared-world', 'the boat got its shield, which stands on it; handed over once'),
+    'pickedUpLightningBulb': ('shared-world', 'the shield of the boat was taken, which both players get; it makes the '
+                                              'first trip with it free'),
+    # What one player's talk or fight changes about the rooms for everyone in them
+    'armadaDepartedFort': ('shared-world', 'the fleet left the fort: which creatures its rooms have goes by it'),
+    'smeebugGullLeft': ('shared-world', 'the creature that brought a wish to the town flew off'),
+    # The great bird that attacks the tavern is chased off there, not beaten: where it is from then on, at the tavern or
+    # in its nest, where it is fought for good, goes by this. With each player's own, the bird attacked in one game only,
+    # once one player had chased it off alone
+    'bayHugeGullChasedFromTavern': ('shared-world', 'where the great bird is, at the tavern or in its nest'),
+    'BelltownCouriersOpenedBay': ('shared-world', 'the couriers deliver to the bay, which their shared offers go by'),
+    # The attack on the town starts once the submersible is there and the crest of the bay was taken. The crest itself
+    # stays each player's own: its shrine asks whether they have the crest, not this
+    'completedMemory_seafarer': ('shared-world', 'starts the attack on the town, which every player there fights off'),
+    # A platform that a lever lets down, and that is down for good: a number from 0 to 1, which only ever is set to 1
+    'Bay_Fort_06_shortcut_progress': ('shared-world', 'platform let down for good by a lever'),
+    # The boss that is got away from, rather than beaten: its scene and the map of its island go by the first ride out
+    # with the submersible, which every player who was there takes
+    'BaySubmersibleDidFirstTravel': ('personal-boss', 'the fight under the island is over, which each player ends with '
+                                                      'their ride out; like the win of a boss'),
+    'bayPirateBossDefeated_posX': ('personal-boss', 'where the beaten boss lies'),
+    # Every player rides a submersible of their own: it lies at every place that it goes to, and this is the place that
+    # the local player got in at, where its door lets them out again
+    'BaySubmersibleLocation': ('personal-hero', 'where the submersible that this player is in lets them out'),
+    # The ride this player bought, as with the other one that takes them along (CaravanSpiderTargetScene)
+    'BayBoatbugTargetScene': ('personal-hero', 'where the ride this player bought goes'),
+    'BayBoatbugTravelDirection': ('personal-hero', 'which way the travel scene of the ride this player bought scrolls'),
+    'BoatbugGameScore': ('personal-hero', 'score of this player\'s round of the catching game'),
+    'DiscoveredLocations': ('personal-hero', 'which places this player has looked at on the maps of the rides'),
+    'PlacedMarkersIsolatedSceneGroups': ('personal-hero', 'markers that this player put on the map'),
+    'lastMarker': ('personal-hero', 'the last place to come back to from a hazard, an object of the room'),
+    'ToolLiquidsOverride': ('personal-hero', 'the tools of this player'),
+    'LinecasterToolState': ('personal-hero', 'what hangs on the line of this player\'s tool'),
+    'BayTownAssaultIsActive': ('personal-hero', 'what the room of the town worked out from the other records'),
+    'smeebug_met': ('personal-talk', 'met in a talk'),
+    'tavernMollusc_bluebloodDefeated': ('personal-talk', 'what a character talked about'),
+    'tavernMollusc_hugeGull': ('personal-talk', 'what a character talked about'),
+    'TavernDiceGameHugeGull': ('personal-talk', 'what a character talked about'),
+    'TavernDiceGameBank': ('personal-reward', 'what this player\'s game of dice is for, as with dicePilgrimBank'),
+    'BayMansionAttendantQuestUpdated': ('personal-talk', 'whether this player was told that a wish went on'),
+    # The second look of the crest, which the last fight of the bay ends with: like the win of a boss
+    'upgradedSeafarerCrest': ('personal-boss', 'the last fight of the bay is won, which ends with this player\'s crest '
+                                               'growing'),
 }
 # What the shared house has, which nothing takes away again: a check keeps it if either save has it
 HOUSE_RECORDS = {
     'BelltownFurnishingDesk', 'BelltownFurnishingFairyLights', 'BelltownFurnishingGramaphone', 'BelltownFurnishingSpa',
     'BelltownHouseColour', 'BelltownFurnishingSpaAvailable', 'BelltownHousePaintComplete', 'ConstructedMaterium',
-    'ConstructedFarsight', 'CrawbellInstalled',
+    'ConstructedFarsight', 'CrawbellInstalled', 'BelltownHouseFlagInstalled', 'SubmersibleInstalledShells',
 }
 # The wins of arenas that save them in the player data (BattleScene.setPDBoolOnEnd and setExtraPDBoolOnEnd). An arena
 # that one player won counts as won for both, as the user decided on 2026-10-02. The arenas that count as bosses keep
@@ -182,7 +241,8 @@ ARENA_WINS = {
     'ant21_InitBattleCompleted', 'aspid06_battleComplete', 'completedCog10_abyssBattle', 'dust03_battleCompleted',
     'silkFarmAbyssCoresCleared', 'silkFarmBattle1_complete', 'greymoor_04_battleCompleted',
     'completedLibraryAcolyteBattle', 'completedLibraryEntryBattle', 'under07_battleCompleted',
-    'ant04_battleCompleted', 'savedPlinney', 'hang04Battle',
+    'ant04_battleCompleted', 'savedPlinney', 'hang04Battle', 'bayFort08_battleCompleted',
+    'Bay_Fort_04_completedBattle', 'bayCrashedAirshipBattleCompleted',
 }
 # What the live end of a shared arena sets besides its win, without which a partner who wasn't there loses what the
 # end brings: in ant_04_mid the character who stays as the room's merchant only shows for a save that met her there,
@@ -190,8 +250,9 @@ ARENA_WINS = {
 ARENA_WIN_COMPANIONS = {'mapperMetInAnt04', 'SeenMapperHuntersNest'}
 # Story steps done once for every player, which a check keeps if either save has them: the knight that sleeps in its
 # tube wakes for all players at once, with what one of them hands over (BossRoomCoop.TalkStories of SSMP), and a save
-# that woke it while it played alone keeps it, as it keeps what it paid for it
-STORY_RECORDS = {'wokeSongChevalier'}
+# that woke it while it played alone keeps it, as it keeps what it paid for it. And a platform that a lever let down for
+# good, whose lever stays used
+STORY_RECORDS = {'wokeSongChevalier', 'Bay_Fort_06_shortcut_progress'}
 for _win in ARENA_WINS:
     OVERRIDES[_win] = ('shared-world', 'arena win, which one player wins for both')
 for _companion in ARENA_WIN_COMPANIONS:
@@ -319,7 +380,7 @@ HERO_CODE = re.compile(
 # Fields of other types: the JSON only holds bools, ints and strings, so these are sorted for the report only
 OTHER_TYPES = {
     'personal-reward': re.compile(
-        r'^(Collectables|Relics|MementosDeposited|MateriumCollected|Tools|ToolEquips|ToolLiquids|ExtraToolEquips|'
+        r'^(Collectables|Relics|MementosDeposited|ReelbugsDeposited|MateriumCollected|Tools|ToolEquips|ToolLiquids|ExtraToolEquips|'
         r'EnemyJournalKillData|CrawbellCurrency\w*|SteelQuestSpots|toolAmountsOverride|mossBerryValueList|'
         r'GrubFarmerMimicValueList|memoryOrbs_\w+|BelltownHouseColour)$'),
     'personal-boss': re.compile(r'^(currentBossSequence|unlockedBossScenes|CompletedEndings|LastCompletedEnding|'
@@ -537,7 +598,7 @@ def example_writers(name):
 
 counts = collections.Counter()
 by_type = collections.defaultdict(collections.Counter)
-shared = {'Bools': [], 'Ints': [], 'Strings': [], 'Enums': []}
+shared = {'Bools': [], 'Ints': [], 'Floats': [], 'Strings': [], 'Enums': []}
 with open(os.path.join(reports, 'coop-story-flags.tsv'), 'w', encoding='utf-8', newline='') as out:
     writer = csv.writer(out, delimiter=TAB, lineterminator='\n', quoting=csv.QUOTE_NONE, escapechar='\\')
     writer.writerow(['name', 'type', 'class', 'reason', 'int_merge', 'fsm_writes', 'component_writes', 'code_writes',
@@ -547,7 +608,8 @@ with open(os.path.join(reports, 'coop-story-flags.tsv'), 'w', encoding='utf-8', 
         counts[cls] += 1
         by_type[kind if kind in ('Boolean', 'Int32', 'String') else 'other'][cls] += 1
         if cls == 'shared-world':
-            shared[{'Boolean': 'Bools', 'Int32': 'Ints', 'String': 'Strings'}.get(kind, 'Enums')].append(name)
+            shared[{'Boolean': 'Bools', 'Int32': 'Ints', 'Single': 'Floats', 'String': 'Strings'}.get(kind, 'Enums')
+                   ].append(name)
         read = reads.get(name, {})
         writer.writerow([
             name, kind, cls, reason.replace(TAB, ' '), int_merge(name) if kind == 'Int32' else '',
@@ -561,7 +623,7 @@ with open(os.path.join(reports, 'coop-story-flags.tsv'), 'w', encoding='utf-8', 
 
 # Records of something done for good, which a check keeps if either save has them, instead of taking the save that was
 # played longer: a boolean that is set, or a field of another type that is not 0
-shared['Records'] = [name for name in shared['Bools'] + shared['Enums']
+shared['Records'] = [name for name in shared['Bools'] + shared['Floats'] + shared['Enums']
                      if name in ARENA_WINS | ARENA_WIN_COMPANIONS | HOUSE_RECORDS | STORY_RECORDS]
 with open(target, 'w', encoding='utf-8', newline='\n') as out:
     json.dump(shared, out, indent=1, ensure_ascii=False)
@@ -570,6 +632,7 @@ with open(target, 'w', encoding='utf-8', newline='\n') as out:
 print(dict(counts))
 for kind, classes in sorted(by_type.items()):
     print(f'  {kind}: {dict(classes)}')
-print(f"shared: {len(shared['Bools'])} bools, {len(shared['Ints'])} ints, {len(shared['Strings'])} strings, "
+print(f"shared: {len(shared['Bools'])} bools, {len(shared['Ints'])} ints, {len(shared['Floats'])} floats, "
+      f"{len(shared['Strings'])} strings, "
       f"{len(shared['Enums'])} of other types: {target}")
 print(f"report: {os.path.join(reports, 'coop-story-flags.tsv')}")

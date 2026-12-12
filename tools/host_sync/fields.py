@@ -1,8 +1,10 @@
 """Builds classification.tsv: every PlayerData field with type, new class (HOST / ONLY_ADD / PERSONAL / SESSION / UNSURE),
-merge rule and reason. Starts from the old classes of reports/coop-story-flags.tsv and applies the host-aligned rules."""
-import collections, csv, os, re
+merge rule and reason. Starts from the old classes of reports/coop-story-flags.tsv and applies the host-aligned rules.
 
-R = r'D:\programming\silksong_mod\reports'
+Usage: py tools/host_sync/fields.py [reports dir]"""
+import collections, csv, os, re, sys
+
+R = sys.argv[1] if len(sys.argv) > 1 else r'D:\programming\silksong_mod\reports'
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(R, 'host-sync')
 
@@ -152,6 +154,7 @@ put('WoodWitchGaveMandrake', 'HOST', 'take host',
     'a story item handed in: the join takes the item away when the host handed it in (story items), so the '
     'record of the hand-in follows the host with it, which the giver tests (USER 11-10 "对齐了剧情也要对齐")')
 put('shakraAidForumBattle songChevalierQuestReady', 'HOST', 'take host', 'NPC/story state')
+put('PinstressPeakBattleOffered', 'HOST', 'take host', 'challenge record, which goes with the fight it offers')
 put('BallowMovedToDivingBell', 'HOST', 'take host',
     'world state set in a talk that moves a wish on, like BallowInSauna and BallowLeftSauna of the same worker: '
     'he leaves for the bell and the trapdoor of dock_12 opens with it. The talk completes the wish step that '
@@ -175,6 +178,29 @@ put('newDatTraitorLord', 'PERSONAL', 'keep client', 'no writer or reader found (
 put('PinGalleryHasPlayedFinalChallenge', 'PERSONAL', 'keep client', 'pin gallery is personal (user: each plays their own)')
 put('citadel_encounteredFencers', 'HOST', 'take host', 'boss/arena encounter record')
 put('SprintMasterCurrentRace', 'UNSURE', 'max', 'race index of the race wish (quest target, written with its reward); suggested ONLY_ADD max (races won by either count)')
+
+# ---------- the bay of game 1.1
+put('HasBayFortMap HasBlueIslandMap HasBayGalleonMap HasBayKelpForestMap', 'ONLY_ADD', 'OR',
+    'map found in the world / story (no shop sells it), like the other found maps')
+put('HasBaySeaMap HasBayTownMap', 'PERSONAL', 'keep client', 'map sold by a shop: one-time stock per player')
+put('HasLocketLure hasLavaLure', 'ONLY_ADD', 'OR',
+    'lure of the fishing tool, found in the world or given once, like a tool')
+put('collectedFortCellKey', 'ONLY_ADD', 'OR', 'key collected flag; goes with the key item')
+put('BayMansionAttendantGaveKey BayMansionAttendantGaveMemento bayTownGreeter_gaveFlag', 'ONLY_ADD', 'OR',
+    'key, memento and house flag that a character gives once; goes with the item')
+put('BelltownHouseFlagInstalled', 'ONLY_ADD', 'OR', 'story item installed at the home')
+put('collectedGiantGullRemains collectedPirateLodestone', 'UNSURE', 'OR when the host boss record is set',
+    'wish item dropped once by a boss or arena, like gotPickledRoachEgg: the item itself goes to a joiner whose wish is '
+    'open')
+put('collectedBayKelpPsalmCylinder', 'PERSONAL', 'keep client', 'relic pickup; relics are money')
+put('hugeGullPlumeState', 'HOST', 'take host',
+    'what became of something handed in for a wish; the wish follows the host')
+put('BoatbugGaveGameReward BoatbugGameScore TavernDiceGameBank ReelbugsDeposited DeskPlacedMementoList',
+    'PERSONAL', 'keep client', 'personal economy: games, their rewards and scores, displays')
+put('BaySubmersibleLocation BaySubEnteredFromScene BayBoatbugTargetScene BayBoatbugTravelDirection DiscoveredLocations '
+    'PlacedMarkersIsolatedSceneGroups LinecasterToolState', 'PERSONAL', 'keep client',
+    'the rides this player took and bought, the maps they looked at, their markers and what hangs on their line')
+put('lastMarker BayTownAssaultIsActive', 'SESSION', 'keep client', 'live state of the room the player is in')
 
 TRIGGER_VISITED = re.compile(r'^visited[A-Z]')
 
