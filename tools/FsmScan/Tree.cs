@@ -308,6 +308,16 @@ internal static class TreeDumper {
                     parts.Add($"gravity {gravity.AsFloat:0.###}");
                 }
 
+                // How far a push carries it
+                if (field.Get("m_Mass") is { IsDummy: false } mass && mass.AsFloat != 1f) {
+                    parts.Add($"mass {mass.AsFloat:0.###}");
+                }
+
+                if ((field.Get("m_LinearDamping") ?? field.Get("m_LinearDrag")) is { IsDummy: false } drag &&
+                    drag.AsFloat != 0f) {
+                    parts.Add($"drag {drag.AsFloat:0.###}");
+                }
+
                 // Whether a fast body is stopped where it first touches something, rather than where its step ends
                 if (field.Get("m_CollisionDetection")?.AsInt == 1) {
                     parts.Add("continuous");
