@@ -68,11 +68,11 @@ built" means the user approved the rule but no commit has carried it out yet. Me
 - Source: figure-triggers-plan.md, partner-figure.md. USER 12-06 "为什么对方能触发机关不是一件好事", "2根本不是问题，1的说法也很奇怪…", "很简单猜测的位置不能触发机关就可以", "猜测的部分本来就是我们用算法添上去的，是可以溯源的", then of the two ways told (甲 keep, recommended; 乙 this) "下次做，等怪物同步搞完做".
 
 ### D06 Only the hit streak of the partner's hits shows
-- Now: when the partner is hit, the other screen shows only the white streak across them, at a third of its size, without the radial lines.
-- Replaced: 09-23 no hit effect of the partner at all (1123438 removed `low health hit effect`), which replaced the copied hit effects before it. The rule was widened 10-25 (7b27381).
-- Old-way signs: copies of `Effects/Damage Effect/*` or of radial hit lines on the partner figure.
-- Exceptions: none known.
-- Source: hero-child-effects-sync.md; 1123438, 7b27381. USER 09-23 "无论如何受击效果都不应该同步吧啊喂！"; USER 10-25 "对，不要周围那种射线，只要那个受击的一横条".
+- Now: when the partner is hit, the other screen shows only the white streak across them, at a third of its size, without the radial lines. The streak stands no game still: what makes it (`HeroDust.MakeDust`) switches off its `FreezeMomentOnEnable` as it does its camera shakes, sounds and vibration (SSMP ad8eeb55).
+- Replaced: 09-23 no hit effect of the partner at all (1123438 removed `low health hit effect`), which replaced the copied hit effects before it. The rule was widened 10-25 (7b27381). Until ad8eeb55 the streak of a hit that took two masks ('double health hit', FreezeMomentTypes.EnemyDeath) stood the other games still, 0.083 s (median of 21 in the logs of 12-12; nothing at the 81 one-mask hits), and their creatures fell that much behind.
+- Old-way signs: copies of `Effects/Damage Effect/*` or of radial hit lines on the partner figure; a `FreezeMomentOnEnable` left on in what `MakeDust` makes.
+- Exceptions: the hurt player's own game keeps the moment of its own streak.
+- Source: hero-child-effects-sync.md; debug-run-1212.md; 1123438, 7b27381, ad8eeb55. USER 09-23 "无论如何受击效果都不应该同步吧啊喂！"; USER 10-25 "对，不要周围那种射线，只要那个受击的一横条"; USER 12-15 "改掉吧" (the streak of a partner's two-mask hit no longer stands the local game still).
 
 ### D07 The partner's hero sounds are only the chosen ones
 - Now: hero sounds are copied to the partner only where the user asked: the taunt voice, now said by its clips. Copies of hero effects come without sound or shake, except effect objects that carry their own one-shot sound, like the taunt thread; the noise that creatures hear they make, as the player's own does (D132).
