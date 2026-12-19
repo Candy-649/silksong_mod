@@ -1013,6 +1013,13 @@ built" means the user approved the rule but no commit has carried it out yet. Me
 - Exceptions: the version handshake itself (`Util/ModVersion`, lobby data) must read across versions. An enum value in the middle of a byte enum cannot be removed without renumbering the ones after it, so mark it unused rather than delete it.
 - Source: 66a5731; the task text of the tidy workflow ("the mod refuses to connect two different ones"). The user did not state the consequence in words; this entry follows from the version check (see notes).
 
+### D173 A host may take only players whose game runs KnightInSilksong
+- Now: where this game runs KnightInSilksong, the mod by which a player plays the Knight, the create-room panel (Steam and matchmaking tabs, under the visibility) has a row with Hornet's head on the map, the mod's Knight standing still, and an on/off switch. On, it is kept as the room rule `ServerSettings.RequireKnightMod` (also `/set knight`), and while this game hosts and runs the mod, a joining game that doesn't run it is turned away with the reason. A joining game names the mod among its addons, which the host takes out before the check of the addons, as it takes out the version (`Util/KnightMod`, SSMP 00b013c0, 0.5.33). A player's Knight is not shown to the others yet; such a room is what that will stand on.
+- Replaced: nothing; new.
+- Old-way signs: none.
+- Exceptions: a host whose own game doesn't run the mod lets everyone in, whatever the kept switch says. The direct-address tab has no panel; the kept rule holds there too.
+- Source: knight-character-plan.md; USER 12-19 "在联机创建房间那个（公开/仅好友/私有）里面加上一个选项，我觉得甚至不需要用很多文字来描述，只要可以在玩家的mod里检测到这个mod，就出现一个大黄蜂图标小骑士图标的选项，选项内容是on或者off，打开就代表以我为房主的时候，加入房间的玩家必须加载这个mod才可以加入，这样就可以做后面的同步了".
+
 ### D57 The Steam tab goes over Valve's relay network
 - Now: Steam connections use `SteamNetworkingMessages` over the relay (`Networking/Transport/SteamRelay/`). On the relay, fragmentation is unreachable, because `MaxPacketSize` is the transport's own. The server reassembles each client's packets in its own buffer.
 - Replaced: the legacy Steam P2P transport and MMS hole punching for the Steam tab (1a47ee1), and the P2P transport's code with `TransportType.Steam`, which nothing could choose after that (until 8067f39, 0.4.162); headerless 1200-byte pieces reassembled by arrival order (b4d9347); one shared leftover buffer for all players (68a3f2c).
