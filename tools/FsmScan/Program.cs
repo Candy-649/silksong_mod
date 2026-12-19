@@ -16,6 +16,9 @@ using AssetsTools.NET.Extra;
 //            [--fields <regex>] [--resolve <bundle path substring>]  to print the serialized fields of every MonoBehaviour
 //            with that script class, with references to MonoBehaviours in the --resolve bundles printed by name;
 //            --ids 1 prints each with its assets file and path ID, and each assets file with what its file IDs stand for
+//    or: dotnet run -c Release --project tools/FsmScan -- --contacts <classes file> [--out <tsv>] [--filter ...]  to
+//            list, for each listed script class and each FSM name, the layers of the colliders whose touches reach its
+//            objects, and how many of those meet the Player layer; with a second file of every such FSM object
 //    or: dotnet run -c Release --project tools/FsmScan -- --params <action type regex> [--fields <regex>]
 //            [--filter ...]  to count the parameter values of those FSM actions per FSM category instead of reporting;
 //            with --fsm, --templates <regex> prints every RunFSM template whose name, strings or parameters match,
@@ -60,6 +63,15 @@ if (options.TryGetValue("items", out var itemsText)) {
 }
 if (options.TryGetValue("depth", out var depthText)) {
     ComponentDumper.MaxDepth = int.Parse(depthText);
+}
+
+// Contacts: --contacts <classes file> [--out <tsv>] lists the layers of the colliders whose touches reach each listed
+// class and each FSM, see Contacts.cs
+if (options.TryGetValue("contacts", out var contactClasses)) {
+    ContactScanner.Run(
+        bundleDir, filter, contactClasses, options.GetValueOrDefault("out", Path.Combine(reportsDir, "contacts.tsv"))
+    );
+    return;
 }
 
 if (options.TryGetValue("dump", out var dumpClass)) {
