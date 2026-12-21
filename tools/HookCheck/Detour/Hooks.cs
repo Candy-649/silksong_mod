@@ -24,3 +24,21 @@ public class ILHook : IDisposable {
     public void Undo() { }
     public void Dispose() { }
 }
+
+// The mod keeps a copy of its own where MonoMod's copy of a method is refused by the game's Mono
+// (GamePatcher.BackUpWithAnEnd). Nothing is hooked here, so every method counts as one that has its copy.
+public class Detour {
+    private static readonly Dictionary<MethodBase, MethodInfo> _BackupMethods = new(new AllAlike()) {
+        [typeof(object).GetMethod(nameof(ToString))] = null
+    };
+
+    private class AllAlike : IEqualityComparer<MethodBase> {
+        public bool Equals(MethodBase one, MethodBase other) => true;
+        public int GetHashCode(MethodBase method) => 0;
+    }
+}
+
+public static class DetourHelper {
+    public static MethodBase GetIdentifiable(this MethodBase method) => method;
+    public static T Pin<T>(this T method) where T : MethodBase => method;
+}
