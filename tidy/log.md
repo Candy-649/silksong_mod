@@ -10,7 +10,7 @@ Faults that came to light and were mended with it (none seen in play but by read
 
 Left for later, each to be settled with the user (options and a recommendation were put to them on 12-22):
 - clock2: the flares and the spiked balls of the ward and the stage fights run in every game like the third controller beside them; ShownParts goes (-880 lines). Takes back USER 10-13 "要么就房主投骰子".
-- lead1: a creature is handed over at the start of a catch, an extraction or a strike back instead of its steps being led through the runner; OwnLedMoves goes (-550). For bosses too?
+- lead1: TURNED DOWN by the user the same evening (D35): a creature is handed over at the start of a catch, an extraction or a strike back instead of its steps being led through the runner; OwnLedMoves goes (-550). A catch is 0.8 s, too short to give and take back.
 - waits1: a blow is told before what it set off; the five repairs for "the step came before its blow" go (-200).
 - dice1: every machine of the room rolls under the room's name but what is kept out, in the place of a list of seven kinds (-170).
 - dice2: the tables of seeds go, the name alone gives the dice (-480). Takes back USER 10-22 "一次性把能投的都投了".
