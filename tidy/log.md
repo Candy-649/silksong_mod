@@ -1,5 +1,9 @@
 # Code tidy log
 
+## 2026-12-22 night, 0823cfb9..86bbdfd7 (what the two met in play, no tidying)
+
+Eleven commits, 0.5.37, in the worktree `merge-more`: the submarine and its hatch (D185, D177), the effects of a partner off the screen (D182), the answer to one's own blow (D183), the bar of a boss for one who comes in (D99), what breaks for one who comes in (D106), the log of a boss that starts no move. One review of the first six commits: six findings, all mended in b6d9cb01. The regression run found one more, in the answer to one's own blow: the steps that a part takes by itself (86bbdfd7).
+
 ## 2026-12-22 evening, 8185ce64..0823cfb9 (the answers to the seven questions)
 
 What the user picked of the list below ("改吧" to waits1, clock2, dice1, everyone4 = like a boss room, near5, lead3; "可以" to places3, dice5; lead1 and near3 turned down; the tables of seeds, dice2, stay as they were given no word), 18 commits in the worktree `merge-more`, 0.5.36:
