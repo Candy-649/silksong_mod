@@ -1,5 +1,27 @@
 # Code tidy log
 
+## 2026-12-22 evening, 8185ce64..0823cfb9 (the answers to the seven questions)
+
+What the user picked of the list below ("改吧" to waits1, clock2, dice1, everyone4 = like a boss room, near5, lead3; "可以" to places3, dice5; lead1 and near3 turned down; the tables of seeds, dice2, stay as they were given no word), 18 commits in the worktree `merge-more`, 0.5.36:
+- near5 (75558b72): who stands in a range, a zone, a boss's room, a lift or a cage goes by the place last heard (D137).
+- places3 (5fcac393): no creature is put where it would touch the local player, in a chase and at a tell as well (D119).
+- lead3 (7d93d2ff): every step that comes while a creature plays a move here by itself waits in its one line, and all are gone through in a frame (D168).
+- dice5 (25f08f5c): which child of a group comes out next is rolled in every game.
+- everyone4 (dcaf9297, ae0e746b): the 11 arenas with a boss wait by the boss rooms' code, doors shut, the boss not to be hurt (D42).
+- dice1 (12fe3240): everything of a room rolls by the room's dice; five lists gone (D115).
+- clock2 (e6946736): the flares and the spiked balls go by each game's own creature (D26).
+- near3 the other way round (84fc8f8b): one who comes in later is told of every trap that went off (D130).
+- out of lead1's talk (06572a20): bosses are run by the game of the player they go after (D174). That they were not was mine, never the user's.
+- waits1 (99a44067): a blow is told before what it set off, the five repairs gone (D183).
+- by a test (2d64f769): a strike told through a tink does nothing where no strike could reach the thing here (D184).
+- the review (two readers, one round: blows and creatures; rooms), each finding looked up in the code: 12 of its 12 findings were right, in c61099ba and 6e526af6. The largest: a blow also says which of the creature's state machines it set off (D183); an arena that the host's save has won shut the other player in (D42); a third player's counts of the room's dice taken over (D115); boulders, mines and a wire for who comes in later (D130).
+- by a fight in the lab (bca0f808): a tell of a step that was taken already is known whatever came after it (D109). An old one, from 12-08.
+- Tried in two test games over an uneven network, both striking all the time: ten fights with the last two builds (no error of the mod; half of the states 0.0 to 0.1 apart as they ended, nine in ten within 1.3; health never apart longer than 0.22 s), the arenas, the traps, what a tool's kill leaves, the grinders of a room. Packed as 0.5.36 the same evening, as the two were about to play.
+- Not tried: `regress.sh` and a death in a fight with the last build; three players, whom the lab can't run.
+- Found and left, as the code was so before 0.5.36:
+  - A step of one state machine of a creature that comes late puts the speed that the creature had there over a move that another state machine has begun here since: the last boss stood through a dash of 17 and was then put at its end (m-silk, 21:17:02.914, `PutAtSceneHostsStep` for 'Attack Control' 0.02 s into 'Dash' of 'Control', behind a stall of 0.3 s).
+  - One of nine grinders of a room went round the other way of the clock's half in the two games (m-grind, 'Buddy2'; 33 of 264 pairs in another state).
+
 ## 2026-12-22, dcf52b5e..8185ce64 (one job, one way)
 
 USER 12-22 "感觉很久没有理代码了，这次着重理一些明明可以合并的写法，却分成了不同的实现，比较深奥呢，拿不准就和我一起讨论". Not a run of the workflow: nine readers, each with one family of jobs over the whole code (waits, blows, dice, who is near, rooms' machines and time, places, who leads a move, looks, everyone there), looked for jobs that are done in several ways, whatever they are called. 67 findings; 57 commits (SSMP 471f0e66..8185ce64), the lifts, waits and looks by agents in worktrees of their own, each built and its hooks checked against the game's code (641 before; one new, for two pendulums). 5,600 lines fewer. The list of the ways is D182 now; the workflow's readers look for this too (point 4 of their task).
@@ -8,7 +30,7 @@ Done: hooks (HookSet), who a word is for and how the server passes it on, ranges
 
 Faults that came to light and were mended with it (none seen in play but by reading): the lightning struck a player outside of its range while the partner stood in it, and a lever turned at a strike from outside (both since 0.5.35, D177); a vent or a dancer that lost a word waited once more; a spool of silk dashed through by the harpoon stood whole in the partner's game; a hurt by a part of the room took the number of the last blow; a summon died of a word of a game that had left; a friend who joined straight into the host's room found doors shut, rings and lanterns as in their own save; a fight or rising water began while a player was still walked in; a room that waited for its trigger never went on after a lost connection; a spike of errors in one look or part said nothing of any other after it.
 
-Left for later, each to be settled with the user (options and a recommendation were put to them on 12-22):
+Left for later, each to be settled with the user (options and a recommendation were put to them on 12-22; BUILT the same evening, see above: clock2, waits1, dice1, everyone4, near5, lead3, places3, dice5; turned down: lead1, near3; not changed: places6, dice2):
 - clock2: the flares and the spiked balls of the ward and the stage fights run in every game like the third controller beside them; ShownParts goes (-880 lines). Takes back USER 10-13 "要么就房主投骰子".
 - lead1: TURNED DOWN by the user the same evening (D35): a creature is handed over at the start of a catch, an extraction or a strike back instead of its steps being led through the runner; OwnLedMoves goes (-550). A catch is 0.8 s, too short to give and take back.
 - waits1: a blow is told before what it set off; the five repairs for "the step came before its blow" go (-200).
