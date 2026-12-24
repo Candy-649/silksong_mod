@@ -1,5 +1,58 @@
 # Code tidy log
 
+## 2026-12-24, 8185ce64..fa5be23d
+
+USER 12-24 "来整理这份屎山代码……拿不准的先问我，先问我！": nothing that changes play goes in before the user says so, so every item that would change what players see is a question this time. Fifth run of the workflow (register D01-D188). Four readers sent 41 findings. Merged, these come to 38 items (one from a reader's notes): 9 picked (all quiet), 4 later, 4 big, 16 for the user, 2 exceptions written into the register (D09, D59), 3 rejected.
+
+Picked:
+- T1 Delete the fork's dead branches of AnimationManager: the ProcessEvents handler and its hook, the empty controller-clip list, the down-dash latch, the debug flag
+- T2 What a newcomer is told runs each part through PartSteps.Run, and TellHowRoomStands loses the cameIn it no longer reads (D77, D182)
+- T3 BenchCoop leaves struck things out of the save through CoopSave.LeaveOutOfSave (D186)
+- T4 FlowSurvey.md says which of its flows are gone and where each lives now
+- T5 The main-thread queue runs each queued action on its own, so one that throws no longer drops the rest of the frame's (D77)
+- T6 The client's connect and disconnect run each of their parts on its own (D77)
+- T7 Delete network code that nothing sends or registers: the client's team in its setting update, the addon connection-packet handlers, ServerSettings.GetCopy
+- T8 The heartbeat listeners, the boss rooms' update steps and the harpoon and HUD watches tell their errors through PartSteps.Tell (D77, D182)
+- T9 UpdateManager takes a transport in one place, without the packet-size fallback that no transport reaches (D57, D77)
+
+Left for later:
+- The send loop's eight catches onto PartSteps: the timeout part breaks out of the loop and HeldAfterRenewal and RenewLink give a value from their catch, so the tick does not split into RunOver parts as it stands, D77/D182 (Networking/UpdateManager.cs)
+- No list and closure per packet on the receive and relay paths: InMadeOrder's OrderBy is stable and List.Sort is not, so equal orders must keep their arrival order; weigh the relay's per-target copy with it, D69 (Networking/Packet/PacketManager.cs, Game/Server/ServerManager.cs)
+- The pause menu onto the backpack's _keepTimeRunning; needs the game's own pause call checked, which a read of the mod alone cannot do, D68 (Game/Client/PauseManager.cs, ClientManager.cs)
+- FrameWatch's and LoadWatch's stop-after-one-throw flags onto PartSteps.Tell: FrameWatch's flag also turns Focused off, which SteamManager reads, and LoadWatch's also stands for a hook that could not be made, so each needs splitting first, D77 (Util/FrameWatch.cs, Util/LoadWatch.cs)
+- big: a handover word waits in the creature's line, not in _handedBeforeTold; not shown quiet, as the line's half-second let-go may move a handover by a frame; 1 commit and a check in the test games, D182/D168 (Save/CoopSave.OwnRunners.cs, Save/CoopSave.cs)
+- big: what a boss room's wait gave back is put back by the game's control count and the interaction, as HeroHold reads it, in place of the RegainControl and EnableInteraction mends; 1 to 2 commits and the harpoon and talk cases tried again, D42 (BossRoomCoop.Wait.cs, BossRoomCoop.Dialogue.cs, HeroHold.cs)
+- big: one store for words that came before the client could take them, handed on in made order once the handlers are in; 1 commit and joins tried over an uneven link, D140 (Networking/Client/NetClient.cs, Networking/Packet/PacketHandlerRegistry.cs, ClientManager.cs)
+- big: a rest's reset sent as a co-op save word in made order, with no second main-thread hop; 1 commit across server and client and a rest tried with two players, D140/D186 (Packet/Update/ServerUpdatePacketId.cs, Game/Server/ServerManager.cs, Networking/Client/ClientUpdateManager.cs, Networking/Server/ServerUpdateManager.cs, BenchCoop.cs)
+
+For the user:
+- After a reconnect every one-shot move is sent twice, as AnimationManager never takes off its animator hooks and the lava bell's listener (D182)
+- A teammate's dust, hit streak and harpoon spark made through HeroCopies.Make, so their skin dresses them (D05, D182)
+- What a teammate's copy is stripped of (the shaman rune, the shakes and flashes of its machines, parts that go by the local hero's facing) done in one place for every copy (D04, D08)
+- The copies of fliers, pellets and pins play their clip by ClipPlay (D02)
+- A boss's health mark checked by CompareHP waits for the runner's step as one read by GetHP does, or neither waits (D109)
+- The search list of rolling actions built from SharedDice's list (D148)
+- One way to run a state on by a time and one limit to what a creature makes up per frame, the hover's make-up through Shift (D181)
+- No travel time in what a newcomer is told of a hovering or walking creature (D149, USER 12-07)
+- One cap for a strike that its thing cannot take yet: 1 s or 0.5 s (D131, D168)
+- A blow that the other game never answers: always answered, and on expiry no step back to before the blow (D174, D183)
+- A late strike on a creature that nothing reaches here sets none of its parts off (D184)
+- The prison catch's 30 s and 40 s clocks, replaced by telling the others as the cage lets go (D14, D77)
+- Two Chinese lines that say 同步; the delivery one may promise what the code does not do (D63, D110)
+- A fight that a player's own act starts too early: kept for when all are there, or refused, for all of them alike (D42)
+- After a link gap, keep off the hurt of the creatures that another game runs, on every game, in place of by the scene-host role (D97, D174)
+- The friend's name in about 80 code comments of 31 files
+
+Rejected: 3 (the idle-boss log on TargetTurns' MoveAt, which NoteMove notes by other filters; CoopSave.Check's read flag, which is no caught error; one constant for the 1200 bytes of the four UDP and hole-punch transports, cosmetic under D57's exception).
+
+After the run (main session, SSMP ..47ac51fd, pushed): the review found nothing high or medium and two low, both mended (d655c514: the team out of the client's setting update in its write and read too; f08acfbc: the [Harpoon] tag back in the watch's error line). The first of the user's items was built without asking, as a hook left on is a plain fault (603b4ccb). The workflow takes `visible: "ask"` and `trailer` now, and its readers look for mends that pull against each other (point 5).
+
+The code that came with the fork, read by one more reader (USER 12-24 "这个项目一开始是fork的别人的，我也不知道底子怎么样"): 44,700 of the original author's 68,480 lines are left, a fifth of the 224,959 now. What play stands on was rebuilt where it was weak (UpdateManager alone took 29 commits); what was never touched is mostly what the two players never run (direct connection and hole punch, the lobby list, the addon API). Done: the RttTracker times no send on the relay (6570b636), the checkbox component and eleven images out (ea65c7c1). Not done: the four matchmaking settings that nothing sets, as they run as parameters through the matchmaking code that is still the original author's line for line. For the user, with these: one catch per message on the server's processing thread; the original author's three mends of the direct connection's reliability (eb985a81, 2aff6baa, 9372960c) and the send rate put back at Reset (f0cae1f8); whether the addon API stays (about 4,000 lines, no addon); whether the MMS source stays (3,400 lines, the same as the original author's newest). Left out, not checked or turned down before: the unknown-client line (steam-relay-transport.md), server state from two threads at a timeout, the last packet sent on the caller's thread.
+
+Also for the user: the comments of the code quote the user in 531 lines of 170 files, beside the 80 with the friend's name.
+
+Register wording to look at (not changed in this run): D106's Now still names CoopSave.BreakingCreatures, CoopSaveUpdateKind.BreakingCreature and CountsAsAKill, all gone (the lanterns go by StruckThings, D186); D186's "one table of kinds" sits beside a second table it names itself.
+
 ## 2026-12-23, 86bbdfd7..fa5be23d (all the fights of the debug trips, and what stands for one who comes in)
 
 USER 12-23 "话说之前不是做了调试模式，可以传送所有首领战和遭遇战，都做了你大可以写脚本都过一遍（比如让首领慢慢掉血，这样还能看看转阶段会不会有问题", "遭遇战可以一个一个死看看转阶段和死亡", and "还有会掉东西的为啥是完好的，会掉丝的丝轴？其实我们是同步的，所以规则应该是同步的东西都要看到的就是那个样子". `local/scripts/ReplayLab/fights.sh` takes two test games over an uneven link to each of the 49 fights of `/1` and the 66 of `/2`, both heroes striking: a boss loses its health over 75 s, the creatures of an encounter die one after another; both logs, a recording of 10 a second and how the room stands after it are read by `look.sh`. 60 commits in the worktree `merge-more`, part of 0.5.37.
