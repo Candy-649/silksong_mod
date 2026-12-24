@@ -1,6 +1,6 @@
 # Code tidy log
 
-## 2026-12-24 afternoon, 47ac51fd..e0175883 (the answers to the run's questions; tried that evening in two parts, see both "Tried")
+## 2026-12-24 afternoon, 47ac51fd..e0175883 (the answers to the run's questions; tried that evening in two parts, see both "Tried"; three old things mended after, see "Mended")
 
 What the user answered to the 16 items and the three of the fork's base, and what was built of it. USER 12-24 "其他先去改" for all but the three asked about; then "改吧" (the answer to one's own blow, its first half), "0.5，改吧，删吧" (one cap of half a second; the cage tells at once and both clocks go; the matchmaking server's source goes). Six engineers (Opus, high) built in work trees of their own, the main session built the cap, the cage and the deletion, and put the 22 commits together without a conflict.
 
@@ -47,11 +47,20 @@ Tried 12-24, 19:00 to 19:53, in two test games on 14258ad2 (results cage-1224, k
 - Every log: no `[Error` of the mod in play and no "Could not hook". Old things seen, each in 0.5.36 too: the host's "[ChunkSender] Fatal error in SSMP Chunk Sender background thread: The collection has been disposed" at every join it turns away; the joiner's "[NetClient] Client is not connected to a server, but received data, ignoring" once after being turned away (the fork's own line); 165 lines "Error Loading Action ... Fsm not initialized" of PlayMaker in Player.log at the first world a game loads (4,223 in the real game's log of 12-22, the same states), whose reader is not found.
 - Not come to: a delivery wish read again (its new line follows the code by reading alone); the hook through the line itself; the harpoon's spark at a wall; a skin with art for the dust (no skin installed has any for that sheet, and the two copies share one skin folder); a make-up below 50 frames a second apart from the slow afternoon; three players.
 
+Mended 12-24, 20:20 to 22:20, the three old things that the tests above had turned up (SSMP c13edd06; the user's "都改了？"), each tried in two test games on that build (results fix3-cage-final, fix3-barnacle-old, fix3-barnacle-new, r43-*, k2b-refused-then-taken):
+- The error of the sender at a join that the host turns away: the fork's own code (the host disconnects the client it refused from the sender's own thread, once the refusal is sent, which disposes of what that thread takes its next packet from). The thread now looks whether it was stopped after it told that all is sent. A host that turned a joiner away logs no error, and takes the same joiner once the room no longer asks for what they lacked.
+- The lines "get_actions: Fsm not initialized" and "Error Loading Action" in Player.log: the mod's own, the third reader of its kind (after 39e453c of 10-03 and e298329 of 11-29): `CoopSave.OwnCreatures.StatesOf` (a6c17508, 11-29) read the states of a template for every state machine of a room that has one, and a template that the game has built nothing from yet has states without a state machine: an error at every reading, and broken actions at the first (2,444 and 165 lines as a test game came into its first room). The game's own copy of a template gives each state the template's state machine first; `FsmReader.ReadableFsmOf` does the same, and every reader of a template goes through it (four). Player.log after: none of either, and no exception, in every session of the evening.
+- The capture by the cage's creature in the game of the player it did not catch: two rules that each held alone. The move of a catch ends where the state machine rests, which a state with no way out counts as; what the creature does to the player it caught is kept off the other players through the move. So the last state of this catch, which makes the capture, ran for the uncaught player by that game's own call. The same took a mask off the uncaught player as a barnacle killed the player it held (9 to 8 on 14258ad2, 9 to 9 after). Such states are now kept off with the catch (D191). The tidy read both rules against the code and found each kept: it was the run of the cage, which no test game had made before this evening, that showed the two meeting.
+- The regression (regress.sh, its six parts one by one) is alike to r42d and r42e: gulls after a join half 0.48 apart (0.50), the two boss fights 0.00 apart at the end by half and 0.10 to 0.14 by nine in ten, with the follower 0.10 s behind (0.11). The whole capture by the cage: the uncaught player is taken 0.10 s after the word of the caught player's game, both in the prison; let go 1.5 s after the catch: 0.10 s.
+- One review (Opus, high) of the three: nothing that the game's own creatures reach; as it said, the keep-out now ends as a state machine goes on from such a state, whatever takes it on and wherever to, so that a catch that began anew from there would be kept and followed anew. Left as they were: what is kept off is dropped without being let back in as a session ends; a state with no way out that two catches lead into from states of their own is of neither.
+- Register: D191 new; D182 and D190 changed.
+- Not tried: the other creatures of D191 that were found by reading; three players.
+
 Still open from the run above: its four later and four big items; the four lab settings of the matchmaking client, which thread through the original author's code as parameters. D106's and D186's wording.
 
 Register: D189 and D190 new; D02, D05, D08, D18, D42, D56, D77, D97, D109, D131, D147, D148, D149, D173, D181, D182, D183, D184 as these commits changed them. The workflow no longer names SSMP/Api and MMS/, and tells its engineers that comments, docs and commit messages quote none of the user's words and name no player.
 
-Next run: since e0175883.
+Next run: since c13edd06.
 
 ## 2026-12-24, 8185ce64..fa5be23d
 
