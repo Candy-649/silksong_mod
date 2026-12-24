@@ -1,5 +1,37 @@
 # Code tidy log
 
+## 2026-12-24 afternoon, 47ac51fd..e0175883 (the answers to the run's questions; NOT tried in a game)
+
+What the user answered to the 16 items and the three of the fork's base, and what was built of it. USER 12-24 "其他先去改" for all but the three asked about; then "改吧" (the answer to one's own blow, its first half), "0.5，改吧，删吧" (one cap of half a second; the cage tells at once and both clocks go; the matchmaking server's source goes). Six engineers (Opus, high) built in work trees of their own, the main session built the cap, the cage and the deletion, and put the 22 commits together without a conflict.
+
+Built (SSMP):
+- 7af6756e one cap of half a second for what cannot be taken yet (D131, D147, D18)
+- bbf9717e the cage that lets go is told at once, the clocks of 40 s and 30 s go (D190, new)
+- 78287e1b, f225508c, 8ec7094c another player's dust, hit streak and spark through HeroCopies.Make; the clips of fliers, pellets and pins by ClipPlay; the rune and its bloom taken off in Quiet (D05, D02, D08)
+- 942027d2, 6698ffeb, fd5cfe75 one age for a newcomer's words; a state run on by a time one way; one limit for every make-up (D149, D181)
+- 30089c88, 77494dba, 403bef0b, bb824bd8 the search list from the dice's list; a health mark waits for the runner's step; a late tink on a creature's part sets nothing off; the word that a strike is through on every way out (D148, D109, D184, D183)
+- 15d2520a, a628a26e, 3b47c9eb a fight called too early is kept; after a gap creatures are kept off by who runs them; two chat lines (D42, D97)
+- c5b054e5, 19ebf7df the host's thread goes on past a message that throws; the direct connection's timing (D77, D97)
+- da24d2ad, 444f8855, 7bec59f7, 5755d193 the addon API and the matchmaking server's source go (D189, new; D56, D173)
+- 4012b50f a comment that gave a wall of 10-29 as the case of strikes that wait: the user said it was none ("那个是因为墙一直接不了，不是一个bug")
+- c6dac34a the comments cite the user by the date and name no player: 736 paragraphs in 249 files by local/scripts/strip_quotes_1224.py, six more by hand; the quotes stay here, in the register. The count told to the user before (531 lines and 80 names) was too low: a fuller look found 1,284 comment lines with a citation, a quote or a name.
+- e0175883 ten lines in installer/CHANGES.txt
+
+One review, two readers (Opus, high), each finding checked in the code:
+- The network: the handshake and the update packets of 0.5.36 and of this build read each other both ways, byte for byte, so each is turned away by the other with the words about the version. Found: the late ACKs that 19ebf7df times made one stall of 0.6 s a switch to the low send rate for 20 s and more; mended with the original author's own two mends of the congestion clock (4f0741df). The catch of c5b054e5 loses what waited in order behind the message that threw: said in its comment, no second catch (D77).
+- Play: a kept challenge gave control back again at each change of what it waited for, also to a player who lay down or talked meanwhile; the two holds made the room's shape anew in every frame; the log of a walk said the capped time; the clip hook asked every animator whose it was (all in 14258ad2). Not so: the cage's state machine that sets the mark is the one with 'Uncatch' in all three rooms (the game's files); the storm's rune is a direct child on the hero and on the copy alike.
+- Left, noted in the register: a strike on a creature handed on in the very blow may be told done twice (three players); a thrown thing whose creature is not known is kept off after a gap whoever threw it; below 50 frames a second a round makes up more slowly; the average round trip reads about a second for half a second after a stall on a direct link.
+
+NOT tried in a game. No build after fa5be23d (r41) has run in one: the regression r42 was started on 14258ad2, both test copies sat at the game's own screen for choosing a language until they were closed (the settings of the copies were empty in this session, as at a first start; the values are in their key now), and the session stopped the run after 16 minutes as the computer was short of memory (1 GB free of 15.7 with both copies open). As a copy was told to quit a moment after the mod had started in it, the game crashed in its crash handler at the mod's Steam timer (SteamManager.OnCallbackTimerElapsed after "Shutting down Steam API"): seen once, not looked into.
+
+To try, in two test games: regress.sh against r41; joins and late with drift.py and moves_apart.py (the newcomer's ages, the make-up below 50 frames); the health mark of a boss (marks.py, 4 of 3094 before); let_go.py, whose pattern for the word no longer fits the log; a fight called by one player while the other is out of the room (the hook, the turn to leave, a challenge; the roar, the lure, a start in the air, leaving the room); a gap of the link from both sides; a delivery wish read again; a tool thrown before the other comes in; dust and hits of a player with a skin; the runes of each silk skill with the shaman's crest (the blast of Rune Rage, the storm); a join over a direct connection and the line "Client says it runs"; a game of 0.5.36 against this build both ways; the Knight mark; the cage, by sending its state machine ZERO HP while it holds a player; a reconnect (603b4ccb). `^\[Error` and "Could not hook" in every log.
+
+Still open from the run above: its four later and four big items; the four lab settings of the matchmaking client, which thread through the original author's code as parameters. D106's and D186's wording.
+
+Register: D189 and D190 new; D02, D05, D08, D18, D42, D56, D77, D97, D109, D131, D147, D148, D149, D173, D181, D182, D183, D184 as these commits changed them. The workflow no longer names SSMP/Api and MMS/, and tells its engineers that comments, docs and commit messages quote none of the user's words and name no player.
+
+Next run: since e0175883.
+
 ## 2026-12-24, 8185ce64..fa5be23d
 
 USER 12-24 "来整理这份屎山代码……拿不准的先问我，先问我！": nothing that changes play goes in before the user says so, so every item that would change what players see is a question this time. Fifth run of the workflow (register D01-D188). Four readers sent 41 findings. Merged, these come to 38 items (one from a reader's notes): 9 picked (all quiet), 4 later, 4 big, 16 for the user, 2 exceptions written into the register (D09, D59), 3 rejected.
