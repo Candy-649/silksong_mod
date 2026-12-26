@@ -217,6 +217,14 @@ built" means the user approved the rule but no commit has carried it out yet. Me
 - Exceptions: the dream nail pushes a creature back in his own game alone. What a thing thrown at him does as it hurts him, beyond bursting on him, is as his mod leaves it: that mod does not tell the thing. A wide thing with two colliders, like a shower's lever, takes two blows of one slash, as with his mod alone.
 - Source: USER 12-26 "加小骑士模组现在打怪之类的能打吗". d0b2ce37.
 
+### D195 The line of the linecaster pulls up a teammate who plays the Knight
+- Now: a teammate who plays the Knight, in front of the one who fishes and wholly below them, less than 15 lower and within the line's 30, is what the lure is thrown at (`LinecasterAim`): as high up as the game throws it, or as near to that as the ground lets it past, as fast across as takes it down on him (at the most as flat as the game's farthest throw), and after him in the air if he moves, never behind the hero. With nobody there, or no way there, every number of the throw is the game's. Whether the lure caught him is for his own game to say (`LinecasterPull`; from 0.8 off, as far as he runs between two words of where it is): it says so ten times a second for as long as he is on the line, and he goes about as before until it is pulled. One press pulls, by the game's own steps of a catch: the game of the one who pulls works out the way and tells his, which takes him along it, held and safe, up a quarter of an ellipse over their head in 3 x the time of a catch, and down behind them as he falls by himself, where there is ground. He is shown wrapped in silk from the first game's own picture (`WebbedKnight`), without the lure, and cuts himself free once he has fallen his own height behind them. One line, one player: with two Knights below, the nearest to whom there is a way, and the next throw the other. d07bf235 (0.5.38).
+- Replaced: nothing; a lure went past him. Within the trial: a lure thrown as the game throws it, which each of the three throws brings down at one distance alone; the whole way at one pace, the fall too; the cut right over the head.
+- Old-way signs: a bite, a pull or a reeling in of this mod's own beside the game's steps of a catch; the pull held for the word of another game; a Knight moved while his own game steers him.
+- Exceptions: Hornet is not caught, and neither is a Knight at the same height. A creature that flies in the way takes the lure. With a Knight below in front, the lure goes to him and not into a pool behind him.
+- Mine, not the user's: the numbers of the aim, and that one who stands in front below is always thrown at.
+- Source: USER 12-25 "想先试验一种大黄蜂小骑士的交互，不需要新画帧的一种，就是大黄蜂现在不是有钓鱼动作吗，我们可以用这个动作做有高低差的时候把小骑士玩家拉上来（钓上来？）", "然后越过头顶之后接小骑士自己的挣脱动画", "整个过程有点快，可以慢一点吗", "但是感觉这个小骑士放慢的是下落的速度？而不是被拉起来的速度（"; 12-26 "我觉得可不可以优化一下，比如说更广的角度，更远的抛物线", "打包吧". knight-line-trial.md.
+
 ## B. Creatures
 
 ### D14 What the local player does to something shared shows at once
