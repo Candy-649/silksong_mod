@@ -308,7 +308,9 @@ internal static class InteractionAnalyzer {
                 }
             }
 
-            var actions = reachable.SelectMany(name => _states[name].Structured).ToList();
+            // What the machine gives at another use of it is no part of what its prompt pays for
+            var actions = (prompt.Count > 0 ? Reach(prompt, idle) : reachable)
+                .SelectMany(name => _states[name].Structured).ToList();
             if (actions.FirstOrDefault(IsQuestAction) is { } quest) {
                 (Class, Reason) = ("wish", ShortName(quest.Name));
                 return;
