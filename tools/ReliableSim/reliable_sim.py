@@ -1,18 +1,20 @@
-"""Randomized simulation of the reliable numbering in SSMP's UpdateManager, the 27c8e33 logic ("old") against the review
-fixes ("new"), mirroring the C#.
+"""Randomized simulation of the reliable numbering in SSMP's UpdateManager, mirroring the C#: "asked" as it was up to 0.5.39,
+where the end that did not open the link anew sent again only what it was asked for and was due, against "told", where every
+packet says how many times its sender has opened the link anew, and the other end sends all of it again once that changes.
 
 Two ends exchange one update packet per tick (20 ms); some carry reliable data (numbered). Per direction, the link:
 - delivers in order with a fixed delay, and loses a share of the unreliable packets (Steam's relay arrival 70-100%);
 - stalls now and then for 3-26 s, one way or both: reliable messages wait and arrive after it, unreliable ones (sent
   with NoDelay) are dropped;
-- after an end opens the link anew (15 s of nothing, then every 8 s), everything in flight and waiting is dropped both
+- after an end opens the link anew (10 s of nothing, then every 8 s), everything in flight and waiting is dropped both
   ways, what the other end sends before it hears of the new session is lost, and for 0-6 s while the new session finds
-  its route, unreliable packets are dropped and reliable ones wait;
+  its route, unreliable packets are dropped and reliable ones wait; that end sends nothing until the new session is up
+  at both, for 8 s at most in the joining game (A) and 2 s in the host's (B);
 - some runs send reliable data rarely, and each end has idle stretches without any (a player lying in a cocoon);
 - a few packets with reliable data cannot be read on arrival (the same every time they are sent).
 After 85% of the run no new reliable data is sent, so that everything has time to arrive. A run that hears nothing for
-30 s counts as a disconnect and is left out. Checks that every reliable payload (but the unreadable ones) is taken in
-exactly once and in order, and counts the hold timeouts and what was sent again.
+60 s counts as a disconnect and is left out. Checks that every reliable payload (but the unreadable ones) is taken in
+exactly once and in order, and measures how long after each new link both ends had all that was sent before it.
 """
 import random
 import sys
@@ -22,16 +24,17 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 TICK = 20
 MOST_KEPT = 8192
-HOLD_AT_MOST = 35000
+HOLD_AT_MOST = 65000
 HELD_WAIT_STEP = 1000
 SEND_AGAIN_AFTER = 2000
 DOUBLINGS = 3
 ASK_WHEN_BEHIND = 1000
-ASK_AFTER_RENEWAL = 3000  # old only
-RENEW_AFTER = 15000
+RENEW_AFTER = 10000
 RENEW_INTERVAL = 8000
-CEILING = 30000
+RENEWAL_HOLD = {"A": 8000, "B": 2000}
+CEILING = 60000
 NUMBERED, TOOK_IN, ASKS = 1, 2, 4
+OPENED_BITS = 5  # of the byte of the flags, above them
 
 
 def u16(x):
@@ -61,65 +64,45 @@ class End:
         self.asked = False
         self.again_on_next_ack = False
         self.again_now = False
-        self.sent_again_at = -10 ** 9  # old
-        self.took_in = mode == "new"  # old: the first numbered packet sets the baseline
+        self.opened = 0
+        self.other_opened = 0
         self.last_taken = 0
         self.other_sent = 0
         self.behind_since = None
         self.held = {}
         self.held_since = 0
         self.held_waited = 0
-        self.ask_until = -10 ** 9  # old
         self.taken = []
         self.gave_up = 0
         self.dups = 0
         self.last_receive = 0
         self.renewed_at_quiet = -1
+        self.held_until = 0
         self.counter = 0
         self.unreadable_sent = set()
         self.resent = 0
         self.sent_reliable = 0
 
     def flags_now(self, now):
-        if self.mode == "new":
-            flags = TOOK_IN
-            if self.held or (self.behind_since is not None and now - self.behind_since >= ASK_WHEN_BEHIND):
-                flags |= ASKS
-        else:
-            flags = TOOK_IN if self.took_in else 0
-            if self.held or now < self.ask_until:
-                flags |= ASKS
+        flags = TOOK_IN
+        if self.held or (self.behind_since is not None and now - self.behind_since >= ASK_WHEN_BEHIND):
+            flags |= ASKS
+        if self.mode == "told":
+            flags |= self.opened << 3
         return flags
 
     def send_again(self, now, out):
-        if self.mode == "new":
-            if not self.again_now and not self.asked:
-                return
-            everything = self.again_now
-            self.again_now = False
-            self.asked = False
-            chosen = []
-            for k in self.kept:
-                if everything or k.due(now):
-                    k.sent_at = now
-                    k.again += 1
-                    chosen.append(k)
-            if not chosen:
-                return
-        else:
-            if self.again_now:
-                pass
-            elif self.asked and now - self.sent_again_at >= SEND_AGAIN_AFTER:
-                pass
-            else:
-                self.asked = False
-                return
-            self.again_now = False
-            self.asked = False
-            self.sent_again_at = now
-            chosen = list(self.kept)
-            if not chosen:
-                return
+        if not self.again_now and not self.asked:
+            return
+        everything = self.again_now
+        self.again_now = False
+        self.asked = False
+        chosen = []
+        for k in self.kept:
+            if everything or k.due(now):
+                k.sent_at = now
+                k.again = 0 if everything and self.mode == "told" else k.again + 1
+                chosen.append(k)
         flags = self.flags_now(now) | NUMBERED
         for k in chosen:
             self.resent += 1
@@ -130,7 +113,7 @@ class End:
         out = []
         self.send_again(now, out)
         flags = self.flags_now(now)
-        number = self.last_sent if self.mode == "new" else 0
+        number = self.last_sent
         payload = None
         unreadable = False
         if reliable:
@@ -155,17 +138,17 @@ class End:
             self.kept.popleft()
 
     def take(self, now, p):
-        if self.held and self.mode == "new":
+        if self.held:
             self.held_waited += min(now - self.last_receive, HELD_WAIT_STEP)
         self.last_receive = now
         self.renewed_at_quiet = -1
-        if p["unreadable"] and self.mode == "old":
-            return  # 27c8e33 dropped it before the numbering
         f = p["flags"]
         if f & TOOK_IN:
             self.let_go(p["ack"])
-            if self.again_on_next_ack:
+            opened = f >> 3
+            if self.again_on_next_ack or opened != self.other_opened:
                 self.again_on_next_ack = False
+                self.other_opened = opened
                 self.again_now = True
         if f & ASKS:
             self.asked = True
@@ -174,30 +157,24 @@ class End:
             order.append(p)
         else:
             self.take_numbered(now, p, order)
-        if self.mode == "new" and f & TOOK_IN:
+        if f & TOOK_IN:
             ahead = u16(p["number"] - self.other_sent)
             if 0 < ahead <= MOST_KEPT:
                 self.other_sent = p["number"]
-        if self.held and (self.held_waited if self.mode == "new" else now - self.held_since) > HOLD_AT_MOST:
+        if self.held and self.held_waited > HOLD_AT_MOST:
             self.gave_up += 1
             self.take_all_held(order)
-        if self.mode == "new":
-            behind = u16(self.other_sent - self.last_taken)
-            if behind == 0 or behind > MOST_KEPT:
-                self.behind_since = None
-            elif self.behind_since is None:
-                self.behind_since = now
+        behind = u16(self.other_sent - self.last_taken)
+        if behind == 0 or behind > MOST_KEPT:
+            self.behind_since = None
+        elif self.behind_since is None:
+            self.behind_since = now
         for q in order:
             if q["payload"] is not None and not q["unreadable"]:
                 self.taken.append(q["payload"])
 
     def take_numbered(self, now, p, order):
         n = p["number"]
-        if not self.took_in:
-            self.took_in = True
-            self.last_taken = n
-            order.append(p)
-            return
         ahead = u16(n - self.last_taken)
         if ahead == 1:
             self.last_taken = n
@@ -207,7 +184,7 @@ class End:
                 self.last_taken = u16(self.last_taken + 1)
                 order.append(self.held.pop(self.last_taken))
                 took += 1
-            if took and self.held and self.mode == "new":
+            if took and self.held:
                 self.held_since = now
                 self.held_waited = 0
             return
@@ -228,10 +205,9 @@ class End:
             order.append(q)
         self.held.clear()
 
-    def renewal(self, now):
+    def renewal(self):
         self.again_on_next_ack = True
-        if self.mode == "old":
-            self.ask_until = now + ASK_AFTER_RENEWAL
+        self.opened = (self.opened + 1) % (1 << OPENED_BITS)
 
 
 def run(seed, mode, ticks=60000):
@@ -250,6 +226,8 @@ def run(seed, mode, ticks=60000):
     idle_until = {"A": 0, "B": 0}
     pending_other = []
     renewals = 0
+    watched = []  # (ticks in which both ways carried since the new link, receiver, the last number sent to it before)
+    waits = []
     no_new_reliable_at = int(ticks * 0.85)
     for t in range(ticks):
         now = t * TICK
@@ -262,7 +240,12 @@ def run(seed, mode, ticks=60000):
             if t < ticks * 0.8 and rng.random() < 0.0003:
                 idle_until[name] = max(idle_until[name], t + rng.randint(250, 1500))
         # sending
+        up = sender_session["A"] == sender_session["B"] == session and t >= route_up_at
         for end, d in ((a, "AB"), (b, "BA")):
+            if up or now >= end.held_until:
+                end.held_until = 0
+            else:
+                continue
             reliable = t < no_new_reliable_at and t >= idle_until[end.name] and rng.random() < rate
             for p in end.make(now, reliable, rng):
                 sess = sender_session[end.name]
@@ -290,6 +273,16 @@ def run(seed, mode, ticks=60000):
                 _, sess, p = q.popleft()
                 if sess == session:
                     receiver.take(now, p)
+        # how long after the link carries again each end has all that was sent before
+        if watched and sender_session["A"] == sender_session["B"] == session and t >= route_up_at and \
+                t >= stall["AB"] and t >= stall["BA"]:
+            for w in list(watched):
+                if w[0] == 0:
+                    w[2] = (a if w[1] is b else b).last_sent
+                elif u16(w[1].last_taken - w[2]) <= MOST_KEPT:
+                    waits.append(w[0] * TICK)
+                    watched.remove(w)
+                w[0] += 1
         # opening the link anew
         for end, name in ((a, "A"), (b, "B")):
             quiet = now - end.last_receive
@@ -306,7 +299,9 @@ def run(seed, mode, ticks=60000):
                 sender_session[name] = session
                 other = "B" if name == "A" else "A"
                 pending_other.append((t + rng.randint(delay, delay + 100), other, session))
-                end.renewal(now)
+                end.renewal()
+                end.held_until = now + RENEWAL_HOLD[name]
+                watched = [[0, a, 0], [0, b, 0]]
         for item in list(pending_other):
             when, who, sess = item
             if t >= when:
@@ -328,41 +323,37 @@ def run(seed, mode, ticks=60000):
                 problems.append(receiver.name + " out of order")
         if receiver.gave_up:
             problems.append("%s gave up waiting %d time(s)" % (receiver.name, receiver.gave_up))
-    return dict(result="; ".join(problems) or "ok", renewals=renewals, rate=rate, loss=loss,
+    return dict(result="; ".join(problems) or "ok", renewals=renewals, rate=rate, loss=loss, waits=waits,
                 resent=a.resent + b.resent, sent=a.sent_reliable + b.sent_reliable,
                 unreadable=len(a.unreadable_sent) + len(b.unreadable_sent))
 
 
+def tell(mode, results):
+    connected = [(seed, r) for seed, r in results if r["result"] != "disconnect"]
+    bad = [(seed, r) for seed, r in connected if r["result"] != "ok"]
+    waits = sorted(w for _, r in connected for w in r["waits"])
+    print("%s: %d of %d runs stayed connected (%d of them opened the link anew, %d times); %d with problems; sent again "
+          "%.1f%% of what was sent; all that was sent before a new link was there after a median of %.2f s, 90%% within "
+          "%.2f s, at most %.2f s"
+          % (mode, len(connected), len(results), sum(r["renewals"] > 0 for _, r in connected),
+             sum(r["renewals"] for _, r in connected), len(bad),
+             100.0 * sum(r["resent"] for _, r in connected) / max(sum(r["sent"] for _, r in connected), 1),
+             waits[len(waits) // 2] / 1000, waits[len(waits) * 9 // 10] / 1000, waits[-1] / 1000))
+    for seed, r in bad[:4]:
+        print("   seed", seed, {k: v for k, v in r.items() if k != "waits"})
+
+
+def one(job):
+    return job, run(*job)
+
+
 def main():
-    seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 500
-    for mode in ("old", "new"):
-        connected = bad = lost_runs = gave_up_runs = 0
-        renewed_connected = 0
-        resent = sent = 0
-        by_rate = {}
-        examples = []
-        for seed in range(seeds):
-            r = run(seed, mode)
-            if r["result"] == "disconnect":
-                continue
-            connected += 1
-            if r["renewals"]:
-                renewed_connected += 1
-            resent += r["resent"]
-            sent += r["sent"]
-            if r["result"] != "ok":
-                bad += 1
-                lost_runs += "lost" in r["result"]
-                gave_up_runs += "gave up" in r["result"]
-                by_rate[r["rate"]] = by_rate.get(r["rate"], 0) + 1
-                if len(examples) < 4:
-                    examples.append((seed, r))
-        print("%s: %d of %d runs stayed connected (%d of them opened the link anew); %d with problems "
-              "(%d lost data, %d gave up waiting), by reliable rate %r; sent again %.1f%% of what was sent"
-              % (mode, connected, seeds, renewed_connected, bad, lost_runs, gave_up_runs, by_rate,
-                 100.0 * resent / max(sent, 1)))
-        for seed, r in examples:
-            print("   seed", seed, r)
+    from multiprocessing import Pool
+    seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 200
+    with Pool(6) as pool:
+        done = pool.map(one, [(seed, mode) for mode in ("asked", "told") for seed in range(seeds)], chunksize=4)
+    for mode in ("asked", "told"):
+        tell(mode, [(seed, r) for (seed, of), r in done if of == mode])
 
 
 if __name__ == "__main__":
