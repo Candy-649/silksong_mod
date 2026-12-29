@@ -1157,6 +1157,13 @@ built" means the user approved the rule but no commit has carried it out yet. Me
 - Mine, not the user's: who stays, who goes later, and which of two picks counts; that it waits at the flying ships.
 - Source: USER 12-22 "还有那个潜艇去别的地方，能不能做成一个人选目的地把所有人在潜艇上的都运过去"; SSMP ae105d11 to 86bbdfd7. The Knight: USER 12-25 "都淹死之后再从潜艇里出来小骑士咋就没了", "啊，漏做适配？那岂不是我们游玩也会发生".
 
+### D201 What a member does for all gives its achievement to all; what was missed is given only when asked for
+- Now: a wish that a member hands in, and a station, a tube or a flea whose flag a member's deed sets here, give their achievements in each game as the word of the deed comes in (`CoopSave.Achievements`, 5e1622e7): those of a wish as the game's own hand-in gives them (`FIRST_WISH` and the key of the wish itself, from `ApplyPartnerWish`), the others by the game's own counts of the save (`CheckBellwayAchievements`, `CheckTubeAchievements`, `QuestTargetPlayerDataBools.CheckAchievements`, from `ApplyInteractionFlags`). The chat command `/achievements`, or `/成就`, gives those of all that the save has done already and its player does not have: its wishes, and each count that the game has a function for. What a player has of their own (tools, crests, masks, silk) and what each game runs by itself with its player there (bosses, endings, talks, the first ride of the submarine) needs nothing of the mod.
+- Replaced: the mod gave no achievement at all (to 5e1622e7): the game gives one as a step of the deed, which runs in the game of the player who does it alone, so the others had the wish done in their save, with its reward, and never its achievement.
+- Old-way signs: a wish or a flag of a member written into the save by a way of its own, past `ApplyPartnerWish` and `ApplyInteractionFlags`, where the game's own step would give an achievement too.
+- Exceptions: what was done before a player came, or while they were away, gives nothing by itself, though the rewards of its wishes come with the host's save: a save that joins takes much that its player had no part in, and an achievement can't be handed back.
+- Source: achievements.md; USER 12-29 "我朋友没有完成大胃王成就", "但是这个是我当时送到的".
+
 ## D. Network, UI and the rest
 
 ### D140 What happens in the world of a player's game is taken by the others in the order it made it, whatever its kind
