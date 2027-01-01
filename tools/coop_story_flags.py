@@ -32,9 +32,9 @@ Usage: py tools/coop_story_flags.py [reports dir] [coop-story-flags.json]
   playerdata-code-writes.tsv and playerdata-code-reads.tsv, and writes <reports>/coop-story-flags.tsv and the JSON
   (default <reports>/coop-story-flags.json) with only the shared-world fields: {"Bools": [], "Ints": [], "Floats": [],
   "Strings": [], "Enums": [], "Records": []}, where Floats has those that the game only sets to whole numbers, Enums
-  the fields of all other types and Records the fields among Bools, Floats and Enums that record something done for
-  good, like the win of an arena or a furnishing of the shared house, which a check keeps if either save has them (a
-  boolean that is set, another field that is not 0)
+  the fields of all other types and Records the fields among them that record something done for good, like the win of
+  an arena or a furnishing of the shared house, which a check keeps if either save has them (a boolean that is set,
+  another field that is not 0)
 """
 import collections
 import csv
@@ -139,6 +139,9 @@ OVERRIDES = {
     # Out", which sets the flag), which is there once for both, as the user decided on 2026-11-08: a player who agreed
     # in a box gave up their item with the other's, and their house had nothing to show for it
     'CrawbellInstalled': ('shared-world', 'installed in the shared house, once for both'),
+    # The bench that the summons hangs at, by the dice of whoever sits down there: every player finds it there (the user,
+    # 01-02)
+    'CrowSummonsAppearedScene': ('shared-world', 'hangs at the same bench for every player'),
     # A wish that a board offers once GameManager.TimePasses finds that this save met its knight often enough, like
     # the other wishes that TimePasses offers (pinstressQuestReady, garmondFinalQuestReady). The count it goes by,
     # songChevalierEncounters, grew in the scene host's game only, where the copy of the knight woke: one player's
@@ -251,8 +254,8 @@ ARENA_WIN_COMPANIONS = {'mapperMetInAnt04', 'SeenMapperHuntersNest'}
 # Story steps done once for every player, which a check keeps if either save has them: the knight that sleeps in its
 # tube wakes for all players at once, with what one of them hands over (BossRoomCoop.TalkStories of SSMP), and a save
 # that woke it while it played alone keeps it, as it keeps what it paid for it. And a platform that a lever let down for
-# good, whose lever stays used
-STORY_RECORDS = {'wokeSongChevalier', 'Bay_Fort_06_shortcut_progress'}
+# good, whose lever stays used. And the summons, which hangs at its bench for good
+STORY_RECORDS = {'wokeSongChevalier', 'Bay_Fort_06_shortcut_progress', 'CrowSummonsAppearedScene'}
 for _win in ARENA_WINS:
     OVERRIDES[_win] = ('shared-world', 'arena win, which one player wins for both')
 for _companion in ARENA_WIN_COMPANIONS:
@@ -277,7 +280,7 @@ HERO_NAMES = re.compile(
     r'unlockedNewBossStatue|Maze\w+|PreviousMaze\w+|nextScene|dreamReturnScene|bossReturnEntryGate|'
     r'currentBossStatueCompletionKey|CurrentCrestID|PreviousCrestID|UnlockedFastTravelTeleport|gMap_\w+|'
     r'IsSilkSpoolBroken|cloakOdour_\w+|HeroDeath\w+|FisherWalker\w+|nailRange|beamDamage|silkSpecialLevel|attunementLevel|'
-    r'CrowSummonsAppearedScene|gotPast\w+|\w+_entered|completedTutorial|\w*MapUpdated|\w+Cooldown)$'
+    r'gotPast\w+|\w+_entered|completedTutorial|\w*MapUpdated|\w+Cooldown)$'
 )
 # Records of beaten and met bosses, and of arenas and challenges
 BOSS_RECORD = re.compile(
@@ -623,7 +626,7 @@ with open(os.path.join(reports, 'coop-story-flags.tsv'), 'w', encoding='utf-8', 
 
 # Records of something done for good, which a check keeps if either save has them, instead of taking the save that was
 # played longer: a boolean that is set, or a field of another type that is not 0
-shared['Records'] = [name for name in shared['Bools'] + shared['Floats'] + shared['Enums']
+shared['Records'] = [name for name in shared['Bools'] + shared['Floats'] + shared['Enums'] + shared['Strings']
                      if name in ARENA_WINS | ARENA_WIN_COMPANIONS | HOUSE_RECORDS | STORY_RECORDS]
 with open(target, 'w', encoding='utf-8', newline='\n') as out:
     json.dump(shared, out, indent=1, ensure_ascii=False)
